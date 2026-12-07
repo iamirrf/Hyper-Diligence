@@ -50,10 +50,6 @@ A: JPMorganChase cites adverse changes in the financial condition of clients, cu
 8. Search: `curl "http://localhost:8000/search?q=Apple%20services%20segment%20growth"`.
 9. Ask: `curl -X POST http://localhost:8000/ask -H "Content-Type: application/json" -d '{"question":"What risks does Apple flag around supply chain concentration?"}'`.
 
-## Live Demo
-
-Live demo: http://3.150.13.24/
-
 ## AWS Deployment
 
 The deploy workflow targets a free-tier-sized EC2 `t3.micro` with Docker Compose. The public demo must use an Elastic IP, not the instance's ephemeral public IP. Allocate or reuse the address with `AWS_REGION=us-east-1 EC2_INSTANCE_ID=<instance-id> scripts/ensure_elastic_ip.sh`, then set GitHub Actions secrets `EC2_HOST` to the printed public IP and `EC2_EIP_ALLOCATION_ID` to the printed allocation ID. Also configure `EC2_USER`, `EC2_SSH_KEY`, and `S3_BUCKET`; optionally set `AWS_REGION`, `EDGAR_USER_AGENT`, `POSTGRES_USER`, `POSTGRES_PASSWORD`, and `POSTGRES_DB`. The deploy job skips cleanly until the required secrets exist, and it fails if `EC2_HOST` is the known stale ephemeral IP `3.144.102.207`. The instance should use an IAM role with least-privilege access to the filings S3 bucket; do not store AWS access keys in the repository or workflow.
