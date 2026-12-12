@@ -30,9 +30,13 @@ $TF apply -input=false -auto-approve -var-file="${TFVARS}" \
   -target=azurerm_consumption_budget_resource_group.main
 
 ACR="$($TF output -raw acr_name)"
-TAG="$(git rev-parse --short=12 HEAD)$(git diff --quiet && git diff --cached --quiet || echo -dirty)"
-log "Building image hyper-diligence:${TAG} in ACR ${ACR} (cloud build; no local Docker needed)"
-az acr build -r "$ACR" -t "hyper-diligence:${TAG}" . -o none
+TAG="${IMAGE_TAG:-$(git rev-parse --short=12 HEAD)$(git diff --quiet && git diff --cached --quiet || echo -dirty)}"
+if az acr repository show-tags -n "$ACR" --repository hyper-diligence -o tsv 2>/dev/null | grep -qx "$TAG"; then
+  log "Image hyper-diligence:${TAG} already in ACR ${ACR}; skipping build"
+else
+  log "Building image hyper-diligence:${TAG} in ACR ${ACR} (cloud build; no local Docker needed)"
+  az acr build -r "$ACR" -t "hyper-diligence:${TAG}" . -o none
+fi
 
 log "Stage 2/4: API (creates the environment's egress IPs)"
 $TF apply -input=false -auto-approve -var-file="${TFVARS}" -var="image_tag=${TAG}" \

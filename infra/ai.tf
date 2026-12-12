@@ -3,7 +3,7 @@
 # anywhere. Standard (regional) keeps prompts and completions in this region.
 resource "azurerm_cognitive_account" "openai" {
   name                  = "oai-${local.name}-${random_string.sfx.result}"
-  location              = azurerm_resource_group.main.location
+  location              = var.location
   resource_group_name   = azurerm_resource_group.main.name
   kind                  = "OpenAI"
   sku_name              = "S0"

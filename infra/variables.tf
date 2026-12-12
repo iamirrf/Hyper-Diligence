@@ -5,7 +5,13 @@ variable "subscription_id" {
 
 variable "location" {
   type        = string
-  description = "Region with Postgres Flexible B1ms and Azure OpenAI Standard quota for this subscription."
+  description = "Region for the workload: needs Postgres Flexible B1ms and Azure OpenAI Standard quota on this subscription (az postgres flexible-server list-skus -l <region>)."
+  default     = "northcentralus"
+}
+
+variable "registry_location" {
+  type        = string
+  description = "Region for the resource group and container registry. Kept separate so moving the workload does not rebuild the image."
   default     = "eastus2"
 }
 

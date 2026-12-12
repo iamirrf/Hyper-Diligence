@@ -19,13 +19,13 @@ locals {
 
 resource "azurerm_resource_group" "main" {
   name     = "rg-${local.name}-prod"
-  location = var.location
+  location = var.registry_location
   tags     = local.tags
 }
 
 resource "azurerm_log_analytics_workspace" "main" {
   name                = "log-${local.name}"
-  location            = azurerm_resource_group.main.location
+  location            = var.location
   resource_group_name = azurerm_resource_group.main.name
   sku                 = "PerGB2018"
   retention_in_days   = 30
@@ -35,7 +35,7 @@ resource "azurerm_log_analytics_workspace" "main" {
 
 resource "azurerm_container_registry" "main" {
   name                = "acr${local.compact}${random_string.sfx.result}"
-  location            = azurerm_resource_group.main.location
+  location            = var.registry_location
   resource_group_name = azurerm_resource_group.main.name
   sku                 = "Basic"
   admin_enabled       = false
@@ -44,7 +44,7 @@ resource "azurerm_container_registry" "main" {
 
 resource "azurerm_storage_account" "main" {
   name                            = "st${local.compact}${random_string.sfx.result}"
-  location                        = azurerm_resource_group.main.location
+  location                        = var.location
   resource_group_name             = azurerm_resource_group.main.name
   account_tier                    = "Standard"
   account_replication_type        = "LRS"
@@ -69,7 +69,7 @@ resource "azurerm_storage_container" "raw" {
 
 resource "azurerm_user_assigned_identity" "app" {
   name                = "id-${local.name}-app"
-  location            = azurerm_resource_group.main.location
+  location            = var.location
   resource_group_name = azurerm_resource_group.main.name
   tags                = local.tags
 }
@@ -88,7 +88,7 @@ resource "azurerm_role_assignment" "app_blob" {
 
 resource "azurerm_key_vault" "main" {
   name                       = "kv-${substr(local.compact, 0, 12)}-${random_string.sfx.result}"
-  location                   = azurerm_resource_group.main.location
+  location                   = var.location
   resource_group_name        = azurerm_resource_group.main.name
   tenant_id                  = data.azurerm_client_config.current.tenant_id
   sku_name                   = "standard"
@@ -112,7 +112,7 @@ resource "azurerm_role_assignment" "app_kv" {
 
 resource "azurerm_postgresql_flexible_server" "main" {
   name                          = "psql-${local.name}-${random_string.sfx.result}"
-  location                      = azurerm_resource_group.main.location
+  location                      = var.location
   resource_group_name           = azurerm_resource_group.main.name
   version                       = "16"
   sku_name                      = "B_Standard_B1ms"
@@ -150,7 +150,7 @@ resource "azurerm_key_vault_secret" "database_url" {
 
 resource "azurerm_container_app_environment" "main" {
   name                       = "cae-${local.name}"
-  location                   = azurerm_resource_group.main.location
+  location                   = var.location
   resource_group_name        = azurerm_resource_group.main.name
   log_analytics_workspace_id = azurerm_log_analytics_workspace.main.id
   tags                       = local.tags

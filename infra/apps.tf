@@ -113,7 +113,7 @@ resource "azurerm_container_app" "api" {
 # Jobs: run on demand with `az containerapp job start`.
 resource "azurerm_container_app_job" "ingest" {
   name                         = "caj-${local.name}-ingest"
-  location                     = azurerm_resource_group.main.location
+  location                     = var.location
   container_app_environment_id = azurerm_container_app_environment.main.id
   resource_group_name          = azurerm_resource_group.main.name
   replica_timeout_in_seconds   = 3600
@@ -168,7 +168,7 @@ resource "azurerm_container_app_job" "ingest" {
 
 resource "azurerm_container_app_job" "evals" {
   name                         = "caj-${local.name}-evals"
-  location                     = azurerm_resource_group.main.location
+  location                     = var.location
   container_app_environment_id = azurerm_container_app_environment.main.id
   resource_group_name          = azurerm_resource_group.main.name
   replica_timeout_in_seconds   = 1800
