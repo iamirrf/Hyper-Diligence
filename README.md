@@ -35,7 +35,7 @@ n = 35 labelled questions (each keyed to a verbatim quote). Re-ranking vs. hybri
 
 - **Corpus.** 19 filings pinned in [`app/ingest/corpus_manifest.json`](app/ingest/corpus_manifest.json): two 10-Ks and two earnings 8-Ks per ticker (JPMorgan has one 10-K; its filing volume pushes the older one out of EDGAR's "recent" window).
 - **Labels.** [`app/evals/goldset.jsonl`](app/evals/goldset.jsonl): 35 questions (30 from 10-Ks, 5 from 8-K Exhibit 99.1), each keyed to a verbatim quote, so labels survive re-ingestion. The `provenance` field records who wrote each question.
-- **Finding.** Fixing the data (real section labels, split-word repair, exhibit text, cross-year dedupe) moved hybrid MRR from 0.555 to 0.647. The cross-encoder adds +0.023 MRR with a CI that spans zero, at +360 ms per query, so hybrid is the default and re-ranking is opt-in (`RETRIEVAL_MODE`).
+- **Finding.** On the same 30 10-K questions, cleaning the data (real section labels, split-word repair, exhibit text, cross-year dedupe) moved hybrid MRR from 0.555 to 0.610, and the cross-encoder's gain shrank from +0.128 to +0.005: it had mostly been compensating for messy chunks. On the full 35 it adds +0.023 with a CI that spans zero, at +360 ms per query, so hybrid is the default and re-ranking is opt-in (`RETRIEVAL_MODE`). Dense-only retrieval got worse after the cleanup (0.431 to 0.317 on the same 30); BM25 carries most of the hybrid result on filings.
 - **Latency** is wall-clock per `search()` on a laptop CPU after warm-up.
 
 Reproduce: `python -m app.evals.run_evals` (`--no-write` to only print).
