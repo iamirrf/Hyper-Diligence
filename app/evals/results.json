@@ -1,25 +1,417 @@
 {
-  "table_markdown": "| Mode | Recall@5 | Recall@10 | MRR |\n|---|---:|---:|---:|\n| dense | 0.900 | 0.900 | 0.703 |\n| bm25 | 0.700 | 0.900 | 0.462 |\n| hybrid | 0.800 | 0.900 | 0.700 |\n| hybrid_rerank | 1.000 | 1.000 | 0.770 |",
+  "table_markdown": "| Mode | Recall@5 | Recall@10 | MRR | p50 ms | p95 ms |\n|---|---:|---:|---:|---:|---:|\n| dense | 0.600 | 0.633 | 0.431 | 29 | 79 |\n| bm25 | 0.767 | 0.800 | 0.582 | 2 | 4 |\n| hybrid | 0.767 | 0.833 | 0.555 | 17 | 22 |\n| hybrid_rerank | 0.767 | 0.800 | 0.683 | 346 | 388 |\n\nn = 30 hand-labelled questions. Re-ranking vs. hybrid (paired bootstrap, 10,000 resamples, 95% CI): MRR +0.128 [-0.017, +0.277], first-hit rank better/same/worse on 10/13/7 questions; Recall@5 +0.000 [-0.133, +0.133]; cost +328 ms median latency on CPU.",
+  "n_questions": 30,
   "modes": {
     "dense": {
-      "recall_at_5": 0.9,
-      "recall_at_10": 0.9,
-      "mrr": 0.7033333333333334
+      "recall_at_5": 0.6,
+      "recall_at_10": 0.6333333333333333,
+      "mrr": 0.4311111111111111,
+      "p50_ms": 28.531479503726587,
+      "p95_ms": 79.23099999607075
     },
     "bm25": {
-      "recall_at_5": 0.7,
-      "recall_at_10": 0.9,
-      "mrr": 0.4622222222222222
+      "recall_at_5": 0.7666666666666667,
+      "recall_at_10": 0.8,
+      "mrr": 0.5819841269841269,
+      "p50_ms": 1.9745210011024028,
+      "p95_ms": 3.695541003253311
     },
     "hybrid": {
-      "recall_at_5": 0.8,
-      "recall_at_10": 0.9,
-      "mrr": 0.7
+      "recall_at_5": 0.7666666666666667,
+      "recall_at_10": 0.8333333333333334,
+      "mrr": 0.5550793650793651,
+      "p50_ms": 17.31031249073567,
+      "p95_ms": 21.70254099473823
     },
     "hybrid_rerank": {
-      "recall_at_5": 1.0,
-      "recall_at_10": 1.0,
-      "mrr": 0.77
+      "recall_at_5": 0.7666666666666667,
+      "recall_at_10": 0.8,
+      "mrr": 0.6833333333333333,
+      "p50_ms": 345.7766250066925,
+      "p95_ms": 387.65812500787433
     }
-  }
+  },
+  "comparison": {
+    "baseline": "hybrid",
+    "treatment": "hybrid_rerank",
+    "mrr": {
+      "delta": 0.12825396825396826,
+      "ci_low": -0.01698412698412699,
+      "ci_high": 0.2771428571428571,
+      "wins": 10,
+      "ties": 13,
+      "losses": 7
+    },
+    "recall_at_5": {
+      "delta": 0.0,
+      "ci_low": -0.13333333333333333,
+      "ci_high": 0.13333333333333333,
+      "wins": 2,
+      "ties": 26,
+      "losses": 2
+    },
+    "added_p50_ms": 328.4663125159568
+  },
+  "per_query": [
+    {
+      "question": "What caused Apple's Services net sales to increase in 2025?",
+      "ticker": "AAPL",
+      "form": "10-K",
+      "gold_chunks": 1,
+      "first_relevant_rank": {
+        "dense": 1,
+        "bm25": null,
+        "hybrid": 2,
+        "hybrid_rerank": 3
+      }
+    },
+    {
+      "question": "What can natural disasters do to Apple's supply and manufacturing chain?",
+      "ticker": "AAPL",
+      "form": "10-K",
+      "gold_chunks": 4,
+      "first_relevant_rank": {
+        "dense": 1,
+        "bm25": 1,
+        "hybrid": 1,
+        "hybrid_rerank": 1
+      }
+    },
+    {
+      "question": "What drove NVIDIA Data Center computing revenue growth in fiscal 2025?",
+      "ticker": "NVDA",
+      "form": "10-K",
+      "gold_chunks": 2,
+      "first_relevant_rank": {
+        "dense": 3,
+        "bm25": 5,
+        "hybrid": 3,
+        "hybrid_rerank": 1
+      }
+    },
+    {
+      "question": "Which NVIDIA architecture represented the majority of Data Center revenue in fiscal year 2026?",
+      "ticker": "NVDA",
+      "form": "10-K",
+      "gold_chunks": 1,
+      "first_relevant_rank": {
+        "dense": 1,
+        "bm25": 1,
+        "hybrid": 1,
+        "hybrid_rerank": 2
+      }
+    },
+    {
+      "question": "What credit risks does JPMorganChase list in its risk factors summary?",
+      "ticker": "JPM",
+      "form": "10-K",
+      "gold_chunks": 1,
+      "first_relevant_rank": {
+        "dense": 2,
+        "bm25": 1,
+        "hybrid": 1,
+        "hybrid_rerank": 1
+      }
+    },
+    {
+      "question": "What four risk types does JPMorganChase use in its risk governance framework?",
+      "ticker": "JPM",
+      "form": "10-K",
+      "gold_chunks": 1,
+      "first_relevant_rank": {
+        "dense": 1,
+        "bm25": 1,
+        "hybrid": 1,
+        "hybrid_rerank": 1
+      }
+    },
+    {
+      "question": "What drove Microsoft Intelligent Cloud revenue growth in fiscal year 2025?",
+      "ticker": "MSFT",
+      "form": "10-K",
+      "gold_chunks": 2,
+      "first_relevant_rank": {
+        "dense": 2,
+        "bm25": 3,
+        "hybrid": 2,
+        "hybrid_rerank": 6
+      }
+    },
+    {
+      "question": "What is Azure AI Foundry in Microsoft's filing?",
+      "ticker": "MSFT",
+      "form": "10-K",
+      "gold_chunks": 3,
+      "first_relevant_rank": {
+        "dense": 1,
+        "bm25": 2,
+        "hybrid": 1,
+        "hybrid_rerank": 2
+      }
+    },
+    {
+      "question": "What Tesla service launched in 2025 as an autonomous ride-hailing platform?",
+      "ticker": "TSLA",
+      "form": "10-K",
+      "gold_chunks": 2,
+      "first_relevant_rank": {
+        "dense": 5,
+        "bm25": 2,
+        "hybrid": 1,
+        "hybrid_rerank": 1
+      }
+    },
+    {
+      "question": "What financing arrangements does Tesla offer for vehicles?",
+      "ticker": "TSLA",
+      "form": "10-K",
+      "gold_chunks": 3,
+      "first_relevant_rank": {
+        "dense": 6,
+        "bm25": 1,
+        "hybrid": 1,
+        "hybrid_rerank": 2
+      }
+    },
+    {
+      "question": "How much short-term commercial paper did Apple have outstanding at the end of fiscal 2026?",
+      "ticker": "AAPL",
+      "form": "10-K",
+      "gold_chunks": 2,
+      "first_relevant_rank": {
+        "dense": null,
+        "bm25": null,
+        "hybrid": 2,
+        "hybrid_rerank": null
+      }
+    },
+    {
+      "question": "By how much could Apple's gross unrecognized tax benefits fall over the next year?",
+      "ticker": "AAPL",
+      "form": "10-K",
+      "gold_chunks": 1,
+      "first_relevant_rank": {
+        "dense": null,
+        "bm25": 2,
+        "hybrid": 7,
+        "hybrid_rerank": null
+      }
+    },
+    {
+      "question": "Why might Apple have to pull out of a country or region with little advance warning?",
+      "ticker": "AAPL",
+      "form": "10-K",
+      "gold_chunks": 2,
+      "first_relevant_rank": {
+        "dense": 1,
+        "bm25": 1,
+        "hybrid": 1,
+        "hybrid_rerank": 1
+      }
+    },
+    {
+      "question": "Where in Apple's annual report are most of its forward-looking statements found?",
+      "ticker": "AAPL",
+      "form": "10-K",
+      "gold_chunks": 2,
+      "first_relevant_rank": {
+        "dense": null,
+        "bm25": 1,
+        "hybrid": 4,
+        "hybrid_rerank": 1
+      }
+    },
+    {
+      "question": "What was Microsoft's total revenue for the fiscal year ended June 30, 2025?",
+      "ticker": "MSFT",
+      "form": "10-K",
+      "gold_chunks": 1,
+      "first_relevant_rank": {
+        "dense": null,
+        "bm25": null,
+        "hybrid": null,
+        "hybrid_rerank": null
+      }
+    },
+    {
+      "question": "What does Microsoft say the reliability of its cloud services depends on?",
+      "ticker": "MSFT",
+      "form": "10-K",
+      "gold_chunks": 3,
+      "first_relevant_rank": {
+        "dense": 3,
+        "bm25": null,
+        "hybrid": null,
+        "hybrid_rerank": 1
+      }
+    },
+    {
+      "question": "How could the failure of a large reseller or device maker hurt Microsoft's sales?",
+      "ticker": "MSFT",
+      "form": "10-K",
+      "gold_chunks": 3,
+      "first_relevant_rank": {
+        "dense": null,
+        "bm25": null,
+        "hybrid": null,
+        "hybrid_rerank": null
+      }
+    },
+    {
+      "question": "Which control framework did the auditor use to evaluate Microsoft's internal control over financial reporting for fiscal 2026?",
+      "ticker": "MSFT",
+      "form": "10-K",
+      "gold_chunks": 3,
+      "first_relevant_rank": {
+        "dense": 1,
+        "bm25": 2,
+        "hybrid": 1,
+        "hybrid_rerank": 1
+      }
+    },
+    {
+      "question": "What share of NVIDIA's fiscal 2025 hires came through employee referrals?",
+      "ticker": "NVDA",
+      "form": "10-K",
+      "gold_chunks": 2,
+      "first_relevant_rank": {
+        "dense": null,
+        "bm25": 1,
+        "hybrid": 2,
+        "hybrid_rerank": 1
+      }
+    },
+    {
+      "question": "How much state deferred tax valuation allowance did NVIDIA release in fiscal 2026?",
+      "ticker": "NVDA",
+      "form": "10-K",
+      "gold_chunks": 2,
+      "first_relevant_rank": {
+        "dense": null,
+        "bm25": null,
+        "hybrid": null,
+        "hybrid_rerank": null
+      }
+    },
+    {
+      "question": "Why can't NVIDIA measure how much crypto mining has affected demand for its GPUs?",
+      "ticker": "NVDA",
+      "form": "10-K",
+      "gold_chunks": 3,
+      "first_relevant_rank": {
+        "dense": 1,
+        "bm25": 1,
+        "hybrid": 1,
+        "hybrid_rerank": 1
+      }
+    },
+    {
+      "question": "What depreciation and amortization expense was attributed to NVIDIA's Compute & Networking segment in fiscal 2026?",
+      "ticker": "NVDA",
+      "form": "10-K",
+      "gold_chunks": 2,
+      "first_relevant_rank": {
+        "dense": 2,
+        "bm25": 1,
+        "hybrid": 2,
+        "hybrid_rerank": 1
+      }
+    },
+    {
+      "question": "Who is JPMorganChase's Chief Risk Officer, and how long have they held the role?",
+      "ticker": "JPM",
+      "form": "10-K",
+      "gold_chunks": 1,
+      "first_relevant_rank": {
+        "dense": null,
+        "bm25": 1,
+        "hybrid": 5,
+        "hybrid_rerank": 1
+      }
+    },
+    {
+      "question": "For what purposes does JPMorgan buy and sell credit derivatives?",
+      "ticker": "JPM",
+      "form": "10-K",
+      "gold_chunks": 2,
+      "first_relevant_rank": {
+        "dense": null,
+        "bm25": 7,
+        "hybrid": null,
+        "hybrid_rerank": null
+      }
+    },
+    {
+      "question": "How does JPMorgan define its overhead ratio?",
+      "ticker": "JPM",
+      "form": "10-K",
+      "gold_chunks": 2,
+      "first_relevant_rank": {
+        "dense": 1,
+        "bm25": 5,
+        "hybrid": 3,
+        "hybrid_rerank": 1
+      }
+    },
+    {
+      "question": "In JPMorgan's fair value measurements, what happens to a security's value when credit spreads widen?",
+      "ticker": "JPM",
+      "form": "10-K",
+      "gold_chunks": 2,
+      "first_relevant_rank": {
+        "dense": null,
+        "bm25": 3,
+        "hybrid": 7,
+        "hybrid_rerank": 2
+      }
+    },
+    {
+      "question": "How does Tesla time its sales of automotive regulatory credits?",
+      "ticker": "TSLA",
+      "form": "10-K",
+      "gold_chunks": 3,
+      "first_relevant_rank": {
+        "dense": 5,
+        "bm25": 4,
+        "hybrid": 4,
+        "hybrid_rerank": 1
+      }
+    },
+    {
+      "question": "What fee award did the Delaware court grant plaintiff's lawyers in the 2018 CEO Performance Award case?",
+      "ticker": "TSLA",
+      "form": "10-K",
+      "gold_chunks": 3,
+      "first_relevant_rank": {
+        "dense": 1,
+        "bm25": 1,
+        "hybrid": 1,
+        "hybrid_rerank": 1
+      }
+    },
+    {
+      "question": "What was the outstanding balance of Tesla's MyPower customer notes receivable at the end of 2025?",
+      "ticker": "TSLA",
+      "form": "10-K",
+      "gold_chunks": 2,
+      "first_relevant_rank": {
+        "dense": 5,
+        "bm25": 1,
+        "hybrid": 1,
+        "hybrid_rerank": 1
+      }
+    },
+    {
+      "question": "How does Tesla account for fees or subsidies it pays a customer's lender when arranging financing?",
+      "ticker": "TSLA",
+      "form": "10-K",
+      "gold_chunks": 4,
+      "first_relevant_rank": {
+        "dense": null,
+        "bm25": 1,
+        "hybrid": 2,
+        "hybrid_rerank": 1
+      }
+    }
+  ]
 }
