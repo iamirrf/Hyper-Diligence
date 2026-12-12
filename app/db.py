@@ -26,11 +26,23 @@ def get_pool() -> ConnectionPool[Any]:
     global _pool
     if _pool is None:
         settings = get_settings()
+        # Managed Postgres (Azure) drops idle TCP connections; recycle and probe
+        # pooled connections instead of handing a dead one to a request.
         _pool = ConnectionPool(
             conninfo=settings.database_url,
             min_size=1,
-            max_size=10,
-            kwargs={"row_factory": dict_row},
+            max_size=5,
+            max_idle=120,
+            max_lifetime=1800,
+            check=ConnectionPool.check_connection,
+            kwargs={
+                "row_factory": dict_row,
+                "keepalives": 1,
+                "keepalives_idle": 60,
+                "keepalives_interval": 10,
+                "keepalives_count": 3,
+                "connect_timeout": 10,
+            },
             configure=_configure_connection,
             open=True,
         )

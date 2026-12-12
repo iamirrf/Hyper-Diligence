@@ -61,12 +61,25 @@ class AskResponse(BaseModel):
 class EvalResponse(BaseModel):
     table_markdown: str
     modes: dict[str, dict[str, float]]
+    n_questions: int | None = None
+    comparison: dict[str, Any] | None = None
+
+
+class LiveResponse(BaseModel):
+    status: str = Field(examples=["alive"])
 
 
 @app.head("/", include_in_schema=False)
 @app.get("/", include_in_schema=False)
 def root() -> FileResponse:
     return FileResponse(UI_DIR / "index.html")
+
+
+@app.get("/livez", response_model=LiveResponse)
+def livez() -> LiveResponse:
+    """Liveness without the database, so a DB blip restarts nothing."""
+
+    return LiveResponse(status="alive")
 
 
 @app.get("/health", response_model=HealthResponse)

@@ -1,0 +1,7 @@
+# Copy to prod.tfvars (git-ignored) and fill in.
+subscription_id  = "00000000-0000-0000-0000-000000000000"
+location         = "centralus"
+alert_email      = "you@example.com"
+edgar_user_agent = "Hyper-Diligence research you@example.com"
+min_replicas     = 1
+# admin_ip       = "203.0.113.7"   # optional: lets you psql / run evals from your laptop

@@ -17,7 +17,8 @@ SUBMISSIONS_URL = "https://data.sec.gov/submissions/CIK{cik:010d}.json"
 ARCHIVE_URL = "https://www.sec.gov/Archives/edgar/data/{cik}/{accession_no_dashes}/{primary_doc}"
 CACHE_DIR = Path("data")
 TICKER_CACHE = CACHE_DIR / "company_tickers.json"
-REQUEST_DELAY_SECONDS = 0.2
+MAX_ATTEMPTS = 5
+RETRYABLE_STATUS = {403, 429, 500, 502, 503, 504}
 
 
 @dataclass(frozen=True)
@@ -81,18 +82,22 @@ def list_target_filings(cik: int) -> list[TargetFiling]:
 def fetch_primary_document(cik: int, accession: str, primary_doc: str) -> str:
     accession_no_dashes = accession.replace("-", "")
     url = ARCHIVE_URL.format(cik=cik, accession_no_dashes=accession_no_dashes, primary_doc=primary_doc)
-    last_error: Exception | None = None
-    for attempt in range(2):
-        try:
-            response = _get(url)
-            if response.status_code == 200:
-                return response.text
-            last_error = RuntimeError(f"EDGAR returned {response.status_code} for {url}")
-            logger.warning("edgar_non_200", extra={"url": url, "status_code": response.status_code, "attempt": attempt})
-        except httpx.HTTPError as exc:
-            last_error = exc
-            logger.warning("edgar_request_failed", extra={"url": url, "attempt": attempt, "error": str(exc)})
-    raise RuntimeError(f"Unable to fetch EDGAR document {url}") from last_error
+    response = _get(url)
+    if response.status_code != 200:
+        raise RuntimeError(f"EDGAR returned {response.status_code} for {url}")
+    return response.text
+
+
+def check_edgar_reachable() -> tuple[bool, str]:
+    """Cloud egress IPs are sometimes blocked by SEC; find out before ingesting."""
+
+    try:
+        response = _get(SUBMISSIONS_URL.format(cik=320193), max_attempts=1)
+    except httpx.HTTPError as exc:
+        return False, f"{type(exc).__name__}: {exc}"
+    if response.status_code == 200:
+        return True, "data.sec.gov reachable"
+    return False, f"data.sec.gov returned {response.status_code}"
 
 
 def _load_company_tickers() -> list[dict[str, Any]]:
@@ -111,10 +116,42 @@ def _get_json(url: str) -> dict[str, Any]:
     return response.json()
 
 
-def _get(url: str) -> httpx.Response:
+def _get(url: str, max_attempts: int = MAX_ATTEMPTS) -> httpx.Response:
+    """Polite GET: fixed spacing, plus backoff because SEC throttles by IP for ~10 minutes."""
+
     settings = get_settings()
-    time.sleep(REQUEST_DELAY_SECONDS)
-    return httpx.get(url, headers={"User-Agent": settings.edgar_user_agent}, timeout=30.0, follow_redirects=True)
+    response: httpx.Response | None = None
+    for attempt in range(max_attempts):
+        time.sleep(settings.edgar_request_delay_seconds)
+        try:
+            response = httpx.get(url, headers={"User-Agent": settings.edgar_user_agent}, timeout=30.0, follow_redirects=True)
+        except httpx.HTTPError as exc:
+            if attempt == max_attempts - 1:
+                raise
+            logger.warning("edgar_request_failed", extra={"url": url, "attempt": attempt, "error": str(exc)})
+            time.sleep(_backoff_seconds(attempt, None))
+            continue
+        if response.status_code not in RETRYABLE_STATUS or attempt == max_attempts - 1:
+            if response.status_code in (403, 429):
+                logger.error("edgar_blocked", extra={"url": url, "status_code": response.status_code})
+            return response
+        wait = _backoff_seconds(attempt, response.headers.get("Retry-After"))
+        logger.warning(
+            "edgar_retrying",
+            extra={"url": url, "status_code": response.status_code, "attempt": attempt, "sleep_seconds": wait},
+        )
+        time.sleep(wait)
+    assert response is not None
+    return response
+
+
+def _backoff_seconds(attempt: int, retry_after: str | None) -> float:
+    if retry_after:
+        try:
+            return min(float(retry_after), 600.0)
+        except ValueError:
+            pass
+    return min(2.0 ** (attempt + 1), 60.0)
 
 
 def _safe_index(items: list[Any], index: int) -> str | None:
