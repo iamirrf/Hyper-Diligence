@@ -11,7 +11,16 @@ class Settings(BaseSettings):
     embedding_provider: str = "local"
     embedding_model: str = "sentence-transformers/all-MiniLM-L6-v2"
     embedding_dimensions: int = 384
+    # "extractive" (local, no LLM) | "openai" | "azure_openai". LLM failures fall back to extractive.
     chat_provider: str = "extractive"
+    chat_model: str = "gpt-4o-mini"
+    azure_openai_endpoint: str = ""
+    azure_openai_deployment: str = "chat"
+    azure_openai_api_version: str = "2024-10-21"
+    max_output_tokens: int = 700
+    # Default retrieval for the agent and /search. Evals (README) show re-ranking adds
+    # ~360 ms on CPU without a significant MRR gain on this corpus, so it is opt-in.
+    retrieval_mode: str = "hybrid"
     aws_access_key_id: str = ""
     aws_secret_access_key: str = ""
     aws_region: str = "us-east-1"

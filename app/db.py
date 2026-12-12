@@ -88,7 +88,42 @@ def init_schema() -> None:
                 chunk_index INT NOT NULL,
                 content TEXT NOT NULL,
                 token_count INT NOT NULL,
-                embedding vector({embedding_dimensions})
+                embedding vector({embedding_dimensions}),
+                content_hash TEXT
+            );
+            """
+        )
+        conn.execute("ALTER TABLE chunks ADD COLUMN IF NOT EXISTS content_hash TEXT;")
+        conn.execute("CREATE INDEX IF NOT EXISTS chunks_filing_id_idx ON chunks (filing_id);")
+        conn.execute(
+            """
+            CREATE TABLE IF NOT EXISTS financial_metrics (
+                ticker TEXT NOT NULL,
+                fiscal_year INT NOT NULL,
+                metric TEXT NOT NULL,
+                value DOUBLE PRECISION NOT NULL,
+                unit TEXT NOT NULL,
+                concept TEXT NOT NULL,
+                period_end DATE NOT NULL,
+                accn TEXT NOT NULL,
+                filed DATE NOT NULL,
+                PRIMARY KEY (ticker, fiscal_year, metric)
+            );
+            """
+        )
+        conn.execute(
+            """
+            CREATE TABLE IF NOT EXISTS red_flags (
+                id SERIAL PRIMARY KEY,
+                ticker TEXT NOT NULL,
+                check_name TEXT NOT NULL,
+                severity TEXT NOT NULL,
+                fiscal_year INT NOT NULL,
+                title TEXT NOT NULL,
+                detail TEXT NOT NULL,
+                accn TEXT NOT NULL,
+                filed DATE NOT NULL,
+                evidence_url TEXT NOT NULL
             );
             """
         )
@@ -102,6 +137,8 @@ def reset_schema() -> None:
     settings = get_settings()
     logger.warning("resetting_schema", extra={"database_url": _redact_url(settings.database_url)})
     with psycopg.connect(settings.database_url) as conn:
+        conn.execute("DROP TABLE IF EXISTS red_flags;")
+        conn.execute("DROP TABLE IF EXISTS financial_metrics;")
         conn.execute("DROP TABLE IF EXISTS chunks;")
         conn.execute("DROP TABLE IF EXISTS filings;")
         conn.commit()

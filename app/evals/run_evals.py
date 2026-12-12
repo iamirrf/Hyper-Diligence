@@ -246,7 +246,7 @@ def format_markdown_table(
         r5 = comparison["recall_at_5"]
         lines += [
             "",
-            f"n = {n_questions} hand-labelled questions. Re-ranking vs. hybrid (paired bootstrap, "
+            f"n = {n_questions} labelled questions (each keyed to a verbatim quote). Re-ranking vs. hybrid (paired bootstrap, "
             f"{BOOTSTRAP_RESAMPLES:,} resamples, 95% CI): MRR {mrr['delta']:+.3f} "
             f"[{mrr['ci_low']:+.3f}, {mrr['ci_high']:+.3f}], "
             f"first-hit rank better/same/worse on {mrr['wins']}/{mrr['ties']}/{mrr['losses']} questions; "

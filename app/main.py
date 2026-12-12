@@ -56,6 +56,68 @@ class AskResponse(BaseModel):
     answer: str
     citations: list[CitationResponse]
     tool_trace: list[ToolTraceResponse]
+    mode: str = Field(default="extractive", description="llm | extractive | extractive-fallback")
+
+
+class MetricPoint(BaseModel):
+    fiscal_year: int
+    value: float
+    unit: str
+    accn: str
+    filed: date
+
+
+class RedFlagResponse(BaseModel):
+    ticker: str
+    check: str
+    severity: str
+    fiscal_year: int
+    title: str
+    detail: str
+    accn: str
+    filed: date
+    evidence_url: str
+
+
+class FinancialsResponse(BaseModel):
+    ticker: str
+    metrics: dict[str, list[MetricPoint]]
+    red_flags: list[RedFlagResponse]
+
+
+class FilingResponse(BaseModel):
+    form: str
+    filed: date
+    accession: str
+    source_url: str
+    chunks: int
+
+
+class CompanyResponse(BaseModel):
+    ticker: str
+    filings: list[FilingResponse]
+    latest_fiscal_year: int | None
+    revenue: float | None
+    net_income: float | None
+    flags: dict[str, int]
+
+
+class ChunkResponse(BaseModel):
+    chunk_id: int
+    ticker: str
+    form: str
+    filed: date
+    section: str | None
+    content: str
+    source_url: str
+    accession: str
+
+
+class CorpusResponse(BaseModel):
+    companies: list[CompanyResponse]
+    chunks: int
+    retrieval_mode: str
+    chat_provider: str
 
 
 class EvalResponse(BaseModel):
@@ -92,15 +154,16 @@ def health() -> HealthResponse:
 @app.get("/search", response_model=list[SearchResultResponse])
 def search_endpoint(
     q: str = Query(min_length=1),
-    mode: Literal["dense", "bm25", "hybrid", "hybrid_rerank"] = "hybrid_rerank",
+    mode: Literal["dense", "bm25", "hybrid", "hybrid_rerank"] | None = None,
     k: int = Query(default=5, ge=1, le=20),
     ticker: str | None = None,
     form: str | None = None,
 ) -> list[SearchResultResponse]:
+    from app.config import get_settings
     from app.retrieval.service import search
 
     try:
-        results = search(q, mode=mode, k=k, ticker=ticker, form=form)
+        results = search(q, mode=mode or get_settings().retrieval_mode, k=k, ticker=ticker, form=form)  # type: ignore[arg-type]
     except MissingConfigurationError as exc:
         raise HTTPException(status_code=503, detail=str(exc)) from exc
     except OpenAIError as exc:
@@ -120,6 +183,98 @@ def ask(request: AskRequest) -> AskResponse:
         raise HTTPException(status_code=503, detail=f"OpenAI request failed: {type(exc).__name__}") from exc
     logger.info("agent_tool_trace %s", json.dumps(result["tool_trace"], default=str))
     return AskResponse(**result)
+
+
+@app.get("/corpus", response_model=CorpusResponse)
+def corpus() -> CorpusResponse:
+    """Everything the workbench needs on load, in one round trip."""
+
+    from app.config import get_settings
+    from app.db import get_connection
+
+    with get_connection() as conn:
+        filings = conn.execute(
+            """
+            SELECT f.ticker, f.form, f.filed, f.accession, f.source_url, COUNT(c.id) AS chunks
+            FROM filings f LEFT JOIN chunks c ON c.filing_id = f.id
+            GROUP BY f.id ORDER BY f.ticker, f.filed DESC;
+            """
+        ).fetchall()
+        headline = conn.execute(
+            """
+            SELECT DISTINCT ON (ticker, metric) ticker, metric, fiscal_year, value
+            FROM financial_metrics WHERE metric IN ('revenue', 'net_income')
+            ORDER BY ticker, metric, fiscal_year DESC;
+            """
+        ).fetchall()
+        flag_counts = conn.execute("SELECT ticker, severity, COUNT(*) AS n FROM red_flags GROUP BY 1, 2;").fetchall()
+        total = conn.execute("SELECT COUNT(*) AS n FROM chunks;").fetchone()
+
+    companies: dict[str, CompanyResponse] = {}
+    for row in filings:
+        company = companies.setdefault(
+            row["ticker"],
+            CompanyResponse(ticker=row["ticker"], filings=[], latest_fiscal_year=None, revenue=None, net_income=None, flags={}),
+        )
+        company.filings.append(FilingResponse(**{key: row[key] for key in ("form", "filed", "accession", "source_url", "chunks")}))
+    for row in headline:
+        company = companies.get(row["ticker"])
+        if company:
+            setattr(company, row["metric"], row["value"])
+            company.latest_fiscal_year = max(company.latest_fiscal_year or 0, row["fiscal_year"])
+    for row in flag_counts:
+        if row["ticker"] in companies:
+            companies[row["ticker"]].flags[row["severity"]] = row["n"]
+    settings = get_settings()
+    return CorpusResponse(
+        companies=list(companies.values()),
+        chunks=int(total["n"] if total else 0),
+        retrieval_mode=settings.retrieval_mode,
+        chat_provider=settings.chat_provider,
+    )
+
+
+@app.get("/chunks/{chunk_id}", response_model=ChunkResponse)
+def chunk(chunk_id: int) -> ChunkResponse:
+    """The full passage behind a citation, with a link to the filing on EDGAR."""
+
+    from app.db import get_connection
+
+    with get_connection() as conn:
+        row = conn.execute(
+            """
+            SELECT c.id AS chunk_id, f.ticker, f.form, f.filed, c.section, c.content, f.source_url, f.accession
+            FROM chunks c JOIN filings f ON f.id = c.filing_id WHERE c.id = %s;
+            """,
+            (chunk_id,),
+        ).fetchone()
+    if row is None:
+        raise HTTPException(status_code=404, detail="Chunk not found")
+    return ChunkResponse(**row)
+
+
+@app.get("/financials/{ticker}", response_model=FinancialsResponse)
+def financials(ticker: str, years: int = Query(default=6, ge=1, le=15)) -> FinancialsResponse:
+    from app.agent.tools import get_financials, get_red_flags
+
+    rows = get_financials(ticker, years=years)
+    if not rows:
+        raise HTTPException(status_code=404, detail=f"No financial data for {ticker.upper()}")
+    metrics: dict[str, list[MetricPoint]] = {}
+    for row in sorted(rows, key=lambda item: item["fiscal_year"]):
+        metrics.setdefault(row["metric"], []).append(
+            MetricPoint(fiscal_year=row["fiscal_year"], value=row["value"], unit=row["unit"], accn=row["accn"], filed=row["filed"])
+        )
+    return FinancialsResponse(
+        ticker=ticker.upper(), metrics=metrics, red_flags=[RedFlagResponse(**flag) for flag in get_red_flags(ticker)]
+    )
+
+
+@app.get("/redflags", response_model=list[RedFlagResponse])
+def red_flags(ticker: str | None = None) -> list[RedFlagResponse]:
+    from app.agent.tools import get_red_flags
+
+    return [RedFlagResponse(**flag) for flag in get_red_flags(ticker)]
 
 
 @app.get("/evals", response_model=EvalResponse)

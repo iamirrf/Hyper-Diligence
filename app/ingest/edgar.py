@@ -17,6 +17,8 @@ SUBMISSIONS_URL = "https://data.sec.gov/submissions/CIK{cik:010d}.json"
 ARCHIVE_URL = "https://www.sec.gov/Archives/edgar/data/{cik}/{accession_no_dashes}/{primary_doc}"
 CACHE_DIR = Path("data")
 TICKER_CACHE = CACHE_DIR / "company_tickers.json"
+DOCUMENT_CACHE = CACHE_DIR / "edgar_cache"
+INDEX_URL = "https://www.sec.gov/Archives/edgar/data/{cik}/{accession_no_dashes}/{accession}-index.htm"
 MAX_ATTEMPTS = 5
 RETRYABLE_STATUS = {403, 429, 500, 502, 503, 504}
 
@@ -80,11 +82,53 @@ def list_target_filings(cik: int) -> list[TargetFiling]:
 
 
 def fetch_primary_document(cik: int, accession: str, primary_doc: str) -> str:
+    return _fetch_archive_file(cik, accession, primary_doc)
+
+
+def fetch_press_release_exhibits(cik: int, accession: str) -> list[tuple[str, str]]:
+    """EX-99.x documents of an 8-K, as (label, html).
+
+    An earnings 8-K's primary document is a one-page cover; the numbers are
+    in the press release furnished as Exhibit 99.1, so ingest that too.
+    """
+
+    from bs4 import BeautifulSoup
+
+    index_html = _fetch_archive_file(cik, accession, f"{accession}-index.htm", url_template=INDEX_URL)
+    soup = BeautifulSoup(index_html, "lxml")
+    exhibits: list[tuple[str, str]] = []
+    for row in soup.select("table.tableFile tr"):
+        cells = row.find_all("td")
+        if len(cells) < 4:
+            continue
+        doc_type = cells[3].get_text(strip=True).upper()
+        link = cells[2].find("a")
+        if not doc_type.startswith("EX-99") or link is None:
+            continue
+        name = link.get_text(strip=True).split(" ")[0]
+        if not name.lower().endswith((".htm", ".html")):
+            continue
+        label = "Ex. " + doc_type.removeprefix("EX-")
+        exhibits.append((label, _fetch_archive_file(cik, accession, name)))
+    return exhibits
+
+
+def _fetch_archive_file(cik: int, accession: str, name: str, url_template: str = ARCHIVE_URL) -> str:
+    """Archive files never change once filed, so a disk cache is always safe."""
+
     accession_no_dashes = accession.replace("-", "")
-    url = ARCHIVE_URL.format(cik=cik, accession_no_dashes=accession_no_dashes, primary_doc=primary_doc)
+    cached = DOCUMENT_CACHE / accession / name
+    if cached.exists():
+        return cached.read_text(encoding="utf-8")
+    url = url_template.format(cik=cik, accession_no_dashes=accession_no_dashes, primary_doc=name, accession=accession)
     response = _get(url)
     if response.status_code != 200:
         raise RuntimeError(f"EDGAR returned {response.status_code} for {url}")
+    try:
+        cached.parent.mkdir(parents=True, exist_ok=True)
+        cached.write_text(response.text, encoding="utf-8")
+    except OSError:
+        logger.warning("edgar_cache_unwritable", extra={"path": str(cached)})
     return response.text
 
 

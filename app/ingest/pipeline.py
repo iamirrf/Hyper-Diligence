@@ -8,7 +8,13 @@ from psycopg import Connection
 
 from app.db import get_connection
 from app.ingest.chunk import TextChunk, chunk_filing
-from app.ingest.edgar import TargetFiling, fetch_primary_document, list_target_filings, ticker_to_cik
+from app.ingest.edgar import (
+    TargetFiling,
+    fetch_press_release_exhibits,
+    fetch_primary_document,
+    list_target_filings,
+    ticker_to_cik,
+)
 from app.ingest.embed import embed_texts
 from app.ingest.storage import put_raw_filing, raw_filing_key
 
@@ -22,8 +28,10 @@ def run_pipeline(tickers: list[str], manifest: list[dict[str, str]] | None = Non
     silently change the corpus under the eval set between environments.
     """
 
-    totals = {"filings": 0, "chunks": 0, "skipped": 0}
-    for ticker, cik, filing in _plan(tickers, manifest):
+    totals = {"filings": 0, "chunks": 0, "skipped": 0, "duplicate_chunks": 0}
+    # Newest filings first, so when two years repeat the same boilerplate the newest copy is kept.
+    planned = sorted(_plan(tickers, manifest), key=lambda item: item[2].filed, reverse=True)
+    for ticker, cik, filing in planned:
         with get_connection() as conn:
             if _accession_exists(conn, filing.accession):
                 totals["skipped"] += 1
@@ -32,7 +40,15 @@ def run_pipeline(tickers: list[str], manifest: list[dict[str, str]] | None = Non
 
         html = fetch_primary_document(cik, filing.accession, filing.primary_document)
         archived_key = put_raw_filing(raw_filing_key(ticker, filing.form, filing.accession), html)
-        chunks = chunk_filing(filing.form, html)
+        exhibits = fetch_press_release_exhibits(cik, filing.accession) if filing.form == "8-K" else []
+        for label, exhibit_html in exhibits:
+            exhibit_key = raw_filing_key(ticker, filing.form, f"{filing.accession}-{label.replace(' ', '').replace('.', '')}")
+            put_raw_filing(exhibit_key, exhibit_html)
+        all_chunks = chunk_filing(filing.form, html, exhibits)
+        with get_connection() as conn:
+            seen = _existing_hashes(conn, ticker.upper())
+        chunks = [chunk for chunk in all_chunks if chunk.content_hash not in seen]
+        totals["duplicate_chunks"] += len(all_chunks) - len(chunks)
         vectors = embed_texts([chunk.content for chunk in chunks])
         with get_connection() as conn:
             _insert_filing(conn, ticker.upper(), filing, archived_key, chunks, vectors)
@@ -104,6 +120,18 @@ def write_manifest(tickers: list[str], path: Path) -> list[dict[str, str]]:
     return entries
 
 
+def _existing_hashes(conn: Connection, ticker: str) -> set[str]:
+    rows = conn.execute(
+        """
+        SELECT chunks.content_hash FROM chunks
+        JOIN filings ON filings.id = chunks.filing_id
+        WHERE filings.ticker = %s AND chunks.content_hash IS NOT NULL;
+        """,
+        (ticker,),
+    ).fetchall()
+    return {row["content_hash"] if isinstance(row, dict) else row[0] for row in rows}
+
+
 def _accession_exists(conn: Connection, accession: str) -> bool:
     row = conn.execute("SELECT 1 FROM filings WHERE accession = %s;", (accession,)).fetchone()
     return row is not None
@@ -133,11 +161,11 @@ def _insert_filing(
         with conn.cursor() as cursor:
             cursor.executemany(
                 """
-                INSERT INTO chunks (filing_id, section, chunk_index, content, token_count, embedding)
-                VALUES (%s, %s, %s, %s, %s, %s);
+                INSERT INTO chunks (filing_id, section, chunk_index, content, token_count, embedding, content_hash)
+                VALUES (%s, %s, %s, %s, %s, %s, %s);
                 """,
                 [
-                    (filing_id, chunk.section, chunk.chunk_index, chunk.content, chunk.token_count, vector)
+                    (filing_id, chunk.section, chunk.chunk_index, chunk.content, chunk.token_count, vector, chunk.content_hash)
                     for chunk, vector in zip(chunks, vectors, strict=True)
                 ],
             )
@@ -160,7 +188,10 @@ def main() -> None:
         parser.error("pass --tickers or --manifest")
     manifest = load_manifest(args.manifest) if args.manifest else None
     totals = run_pipeline(args.tickers, manifest)
-    print(f"Ingested {totals['filings']} filings, {totals['chunks']} chunks, skipped {totals['skipped']} existing filings.")
+    print(
+        f"Ingested {totals['filings']} filings, {totals['chunks']} chunks; "
+        f"skipped {totals['skipped']} existing filings and {totals['duplicate_chunks']} duplicate chunks."
+    )
 
 
 if __name__ == "__main__":

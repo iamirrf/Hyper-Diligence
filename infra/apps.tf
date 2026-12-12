@@ -10,7 +10,10 @@ locals {
     EMBEDDING_PROVIDER          = "local"
     EMBEDDING_MODEL             = "sentence-transformers/all-MiniLM-L6-v2"
     EMBEDDING_DIMENSIONS        = "384"
-    CHAT_PROVIDER               = "extractive"
+    CHAT_PROVIDER               = "azure_openai"
+    AZURE_OPENAI_ENDPOINT       = azurerm_cognitive_account.openai.endpoint
+    AZURE_OPENAI_DEPLOYMENT     = azurerm_cognitive_deployment.chat.name
+    RETRIEVAL_MODE              = "hybrid"
     EDGAR_USER_AGENT            = var.edgar_user_agent
     EDGAR_REQUEST_DELAY_SECONDS = "0.5"
   }
@@ -20,6 +23,7 @@ locals {
     azurerm_role_assignment.app_acr_pull,
     azurerm_role_assignment.app_kv,
     azurerm_role_assignment.app_blob,
+    azurerm_role_assignment.app_openai,
   ]
 }
 
@@ -141,9 +145,9 @@ resource "azurerm_container_app_job" "ingest" {
     container {
       name    = "ingest"
       image   = local.image
-      cpu     = 1
-      memory  = "2Gi"
-      command = ["sh", "-c", "python -m app.db --init && python -m app.ingest.pipeline --manifest app/ingest/corpus_manifest.json"]
+      cpu     = 2
+      memory  = "4Gi"
+      command = ["sh", "-c", "python -m app.db --init && python -m app.ingest.pipeline --manifest app/ingest/corpus_manifest.json && python -m app.financials.run"]
 
       env {
         name        = "DATABASE_URL"

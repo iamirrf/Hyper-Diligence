@@ -18,7 +18,7 @@ az account show --query '{subscription:name, id:id}' -o table
 
 log "Registering resource providers (no-op if already registered)"
 for ns in Microsoft.App Microsoft.OperationalInsights Microsoft.DBforPostgreSQL Microsoft.ContainerRegistry \
-          Microsoft.KeyVault Microsoft.Storage Microsoft.ManagedIdentity Microsoft.Consumption; do
+          Microsoft.KeyVault Microsoft.Storage Microsoft.ManagedIdentity Microsoft.Consumption Microsoft.CognitiveServices; do
   az provider register --namespace "$ns" --wait -o none
 done
 

@@ -6,6 +6,12 @@ ENV PYTHONUNBUFFERED=1 \
 
 WORKDIR /app
 
+# Java for the PySpark XBRL job (local mode, runs inside the ingest job).
+RUN apt-get update \
+    && apt-get install -y --no-install-recommends openjdk-17-jre-headless procps \
+    && rm -rf /var/lib/apt/lists/*
+ENV JAVA_HOME=/usr/lib/jvm/java-17-openjdk-amd64
+
 COPY requirements.txt .
 RUN python -m pip install --upgrade pip \
     && pip install torch==2.5.1 --index-url https://download.pytorch.org/whl/cpu \

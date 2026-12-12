@@ -2,6 +2,7 @@ import ast
 import operator
 from typing import Any
 
+from app.config import get_settings
 from app.db import get_connection
 from app.retrieval.service import search
 
@@ -10,7 +11,7 @@ TOOL_DEFINITIONS: list[dict[str, Any]] = [
         "type": "function",
         "function": {
             "name": "search_filings",
-            "description": "Search SEC filing chunks with hybrid retrieval and reranking.",
+            "description": "Search SEC filing passages (10-K sections and 8-K earnings releases) with hybrid BM25 + vector retrieval.",
             "parameters": {
                 "type": "object",
                 "properties": {
@@ -40,6 +41,31 @@ TOOL_DEFINITIONS: list[dict[str, Any]] = [
     {
         "type": "function",
         "function": {
+            "name": "get_financials",
+            "description": "Annual reported figures from SEC XBRL data (revenue, operating income, net income, operating cash flow, diluted EPS, assets, liabilities, equity) for a ticker, latest fiscal years first, each with its source filing.",
+            "parameters": {
+                "type": "object",
+                "properties": {"ticker": {"type": "string"}, "years": {"type": "integer", "minimum": 1, "maximum": 10, "default": 5}},
+                "required": ["ticker"],
+                "additionalProperties": False,
+            },
+        },
+    },
+    {
+        "type": "function",
+        "function": {
+            "name": "get_red_flags",
+            "description": "Automated diligence red flags (restatements, balance-sheet breaks, weak cash conversion, revenue swings, leverage jumps) with evidence links.",
+            "parameters": {
+                "type": "object",
+                "properties": {"ticker": {"type": "string"}},
+                "additionalProperties": False,
+            },
+        },
+    },
+    {
+        "type": "function",
+        "function": {
             "name": "calculator",
             "description": "Evaluate a safe arithmetic expression.",
             "parameters": {
@@ -54,7 +80,7 @@ TOOL_DEFINITIONS: list[dict[str, Any]] = [
 
 
 def search_filings(query: str, ticker: str | None = None, form: str | None = None, k: int = 6) -> list[dict[str, Any]]:
-    results = search(query, mode="hybrid_rerank", k=k, ticker=ticker, form=form)
+    results = search(query, mode=get_settings().retrieval_mode, k=k, ticker=ticker, form=form)  # type: ignore[arg-type]
     return [
         {
             "chunk_id": result.chunk_id,
@@ -93,6 +119,39 @@ def list_filings(ticker: str) -> list[dict[str, Any]]:
     ]
 
 
+def get_financials(ticker: str, years: int = 5) -> list[dict[str, Any]]:
+    with get_connection() as conn:
+        rows = conn.execute(
+            """
+            SELECT ticker, fiscal_year, metric, value, unit, period_end, accn, filed
+            FROM financial_metrics
+            WHERE ticker = %s
+              AND fiscal_year > (SELECT MAX(fiscal_year) FROM financial_metrics WHERE ticker = %s) - %s
+            ORDER BY fiscal_year DESC, metric;
+            """,
+            (ticker.upper(), ticker.upper(), years),
+        ).fetchall()
+    return [
+        {**row, "period_end": row["period_end"].isoformat(), "filed": row["filed"].isoformat()}
+        for row in rows
+    ]
+
+
+def get_red_flags(ticker: str | None = None) -> list[dict[str, Any]]:
+    sql = """
+        SELECT ticker, check_name AS check, severity, fiscal_year, title, detail, accn, filed, evidence_url
+        FROM red_flags {where}
+        ORDER BY CASE severity WHEN 'high' THEN 0 WHEN 'medium' THEN 1 ELSE 2 END, ticker, fiscal_year DESC;
+    """
+    params: tuple[Any, ...] = ()
+    where = ""
+    if ticker:
+        where, params = "WHERE ticker = %s", (ticker.upper(),)
+    with get_connection() as conn:
+        rows = conn.execute(sql.format(where=where), params).fetchall()
+    return [{**row, "filed": row["filed"].isoformat()} for row in rows]
+
+
 def calculator(expression: str) -> float:
     tree = ast.parse(expression, mode="eval")
     return float(_eval_node(tree.body))
@@ -103,6 +162,10 @@ def execute_tool(name: str, arguments: dict[str, Any]) -> Any:
         return search_filings(**arguments)
     if name == "list_filings":
         return list_filings(**arguments)
+    if name == "get_financials":
+        return get_financials(**arguments)
+    if name == "get_red_flags":
+        return get_red_flags(**arguments)
     if name == "calculator":
         return {"result": calculator(**arguments)}
     raise ValueError(f"Unknown tool: {name}")

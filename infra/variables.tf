@@ -5,8 +5,8 @@ variable "subscription_id" {
 
 variable "location" {
   type        = string
-  description = "Region that offers Postgres Flexible B1ms for this subscription (check before apply)."
-  default     = "centralus"
+  description = "Region with Postgres Flexible B1ms and Azure OpenAI Standard quota for this subscription."
+  default     = "eastus2"
 }
 
 variable "prefix" {
@@ -51,4 +51,21 @@ variable "admin_ip" {
 variable "edgar_user_agent" {
   type        = string
   description = "SEC requires a descriptive User-Agent with contact info."
+}
+
+variable "chat_model_name" {
+  type        = string
+  description = "Azure OpenAI model for answers. gpt-4.1-mini retires 2027-04-14, after the planned teardown."
+  default     = "gpt-4.1-mini"
+}
+
+variable "chat_model_version" {
+  type    = string
+  default = "2025-04-14"
+}
+
+variable "chat_capacity_k_tpm" {
+  type        = number
+  description = "Thousands of tokens per minute. 20 is plenty for a demo and keeps spend bounded."
+  default     = 20
 }
