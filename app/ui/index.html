@@ -3,15 +3,19 @@
   <head>
     <meta charset="utf-8" />
     <meta name="viewport" content="width=device-width, initial-scale=1" />
-    <title>Hyper-Diligence · SEC filing intelligence</title>
-    <meta name="description" content="Ask questions across SEC 10-K and 8-K filings. Every answer cites the filing, section and date." />
+    <title>Hyper-Diligence</title>
+    <meta name="description" content="Cited answers from SEC filings. An alert when a filed number changes." />
+    <meta property="og:type" content="website" />
+    <meta property="og:title" content="Hyper-Diligence · Every number needs a receipt" />
+    <meta property="og:description" content="Cited answers from SEC filings. An alert when a filed number changes." />
+    <meta property="og:image" content="https://ca-hyperdiligence-api.wonderfulbeach-ac84af10.northcentralus.azurecontainerapps.io/ui/og.png" />
+    <meta property="og:image:width" content="1200" />
+    <meta property="og:image:height" content="630" />
+    <meta name="twitter:card" content="summary_large_image" />
     <meta name="theme-color" content="#000000" />
     <link rel="preconnect" href="https://fonts.googleapis.com" />
     <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
-    <link
-      href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600&family=JetBrains+Mono:wght@400;500&display=swap"
-      rel="stylesheet"
-    />
+    <link href="https://fonts.googleapis.com/css2?family=Inter:opsz,wght@14..32,400..600&family=JetBrains+Mono:wght@400;500&display=swap" rel="stylesheet" />
     <link rel="stylesheet" href="/ui/styles.css" />
     <link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 32 32'%3E%3Crect width='32' height='32' rx='8' fill='%23f5f5f7'/%3E%3Cpath d='M10 8v16M22 8v16M10 16h12' stroke='%23000' stroke-width='2.4' stroke-linecap='round'/%3E%3C/svg%3E" />
   </head>
@@ -42,11 +46,12 @@
       <section class="hero reveal">
         <p class="eyebrow"><span id="hero-tickers">AAPL · MSFT · NVDA · JPM · TSLA</span></p>
         <h1>Know what the filings say,<br /><em>and when the numbers change.</em></h1>
-        <p class="lede">Cited answers from <strong id="hero-filings">19</strong> SEC filings · alerts when a reported number moves</p>
+        <p class="lede">Cited answers from <strong id="hero-filings">19</strong> SEC filings. An alert when a number moves.</p>
 
         <form class="ask" id="ask-form" autocomplete="off">
           <label class="sr-only" for="question-input">Question</label>
           <textarea id="question-input" data-testid="question-input" rows="1" placeholder="What drove NVIDIA's Data Center revenue growth?"></textarea>
+          <span class="shortcut" aria-hidden="true">/</span>
           <button type="submit" id="ask-button">
             <span>Ask</span>
             <kbd>↵</kbd>
@@ -62,10 +67,10 @@
       </section>
 
       <section class="proof reveal" aria-label="At a glance">
-        <div class="stat"><span class="stat-num" id="stat-pages">≈1,250</span><span class="stat-label">pages of filings, searchable in milliseconds</span></div>
-        <div class="stat"><span class="stat-num" id="stat-values">82,976</span><span class="stat-label">reported values tracked across filings</span></div>
-        <div class="stat accent"><span class="stat-num" id="stat-changed">1 in 22</span><span class="stat-label">changed after they were first filed</span></div>
-        <div class="stat"><span class="stat-num" id="stat-flags">11</span><span class="stat-label">alerts, each linked to its source filing</span></div>
+        <div class="stat"><span class="stat-num" id="stat-pages">≈1,250</span><span class="stat-label">pages, searchable</span></div>
+        <div class="stat"><span class="stat-num" id="stat-values">82,976</span><span class="stat-label">reported values, tracked</span></div>
+        <div class="stat accent"><span class="stat-num" id="stat-changed">1 in 22</span><span class="stat-label">changed after filing</span></div>
+        <div class="stat"><span class="stat-num" id="stat-flags">11</span><span class="stat-label">alerts, each sourced</span></div>
       </section>
 
       <section class="answer-stage" id="answer-stage" hidden aria-live="polite">
@@ -89,7 +94,7 @@
         <div class="band-head">
           <p class="eyebrow">01</p>
           <h2>Watchlist</h2>
-          <p class="sub">Each issuer's own reported figures. Select one for trends and alerts.</p>
+          <p class="sub">As reported to the SEC. Select a company.</p>
         </div>
         <div class="company-grid" id="company-grid"></div>
         <div class="company-detail" id="company-detail" hidden></div>
@@ -99,8 +104,9 @@
         <div class="band-head">
           <p class="eyebrow">02</p>
           <h2>Change alerts</h2>
-          <p class="sub">Restated figures, balance-sheet gaps, weak cash conversion, revenue swings, rising leverage.</p>
+          <p class="sub">Five checks. Every alert links to its filing.</p>
         </div>
+        <div class="featured" id="featured-flag" hidden></div>
         <div class="segmented" id="flag-filter" role="tablist" aria-label="Severity">
           <button type="button" role="tab" aria-selected="true" data-sev="all">All</button>
           <button type="button" role="tab" aria-selected="false" data-sev="high">High</button>
@@ -114,7 +120,7 @@
         <div class="band-head">
           <p class="eyebrow">03</p>
           <h2>Quality, measured</h2>
-          <p class="sub" id="eval-summary">Labelled questions, each keyed to a verbatim quote.</p>
+          <p class="sub" id="eval-summary">Every question keyed to a verbatim quote.</p>
         </div>
         <div class="lab-grid">
           <div class="panel eval-panel">
@@ -123,7 +129,7 @@
             <p class="footnote" id="eval-footnote"></p>
           </div>
           <div class="panel playground">
-            <div class="panel-head"><span class="kicker">Try it</span><span class="count" id="search-timing"></span></div>
+            <div class="panel-head"><span class="kicker">Search the corpus</span><span class="count" id="search-timing"></span></div>
             <form id="search-form" class="search-form" autocomplete="off">
               <label class="sr-only" for="search-input">Search query</label>
               <input id="search-input" value="commercial paper outstanding" />
@@ -171,8 +177,8 @@
     </main>
 
     <footer class="footer">
-      <span>Data: SEC EDGAR · not investment advice</span>
-      <span><a href="https://github.com/iamirrf/Hyper-Diligence" target="_blank" rel="noreferrer">Source on GitHub</a> · <a href="/docs" target="_blank" rel="noreferrer">API</a></span>
+      <span>Data: SEC EDGAR. Not investment advice.</span>
+      <span><a href="https://github.com/iamirrf/Hyper-Diligence" target="_blank" rel="noreferrer">Code</a> · <a href="/docs" target="_blank" rel="noreferrer">API</a></span>
     </footer>
 
     <div class="drawer" id="drawer" hidden>
