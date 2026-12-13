@@ -87,7 +87,11 @@ function renderAnswer(text) {
     const body = line
       .replace(/^[-•*]\s+/, "")
       .replace(/\*\*(.+?)\*\*/g, "<strong>$1</strong>")
-      .replace(/\[([A-Z]{2,5})\s+([^\]]{3,80}?)\]/g, '<span class="cite" title="Source">$1 $2</span>');
+      .replace(/\[([A-Z]{2,5})\s+([^\]]{3,80}?)\]/g, (_, t, rest) => {
+        const m = rest.match(/^(\S+)\s+(\d{4}-\d{2}-\d{2})/);
+        const key = m ? `${t}|${m[1]}|${m[2]}` : "";
+        return `<span class="cite" data-key="${key}">${t} ${rest}</span>`;
+      });
     html += bullet ? `<li>${body}</li>` : `<p>${body}</p>`;
   }
   return html + (inList ? "</ul>" : "");
@@ -237,14 +241,49 @@ async function openCompany(ticker) {
 function flagHtml(flag, index = 0) {
   return `<article class="flag" style="animation-delay:${Math.min(index, 10) * 40}ms">
     <span class="sev sev-${esc(flag.severity)}">${esc(flag.severity)}</span>
-    <div><h4><span class="ticker">${esc(flag.ticker)}</span>${esc(flag.title)}</h4><p>${esc(flag.detail)}</p></div>
+    <div><h4><span class="ticker">${esc(flag.ticker)}</span>${esc(prettyTitle(flag.title))}</h4><p>${esc(flag.detail)}</p></div>
     <a href="${esc(flag.evidence_url)}" target="_blank" rel="noreferrer">Filing ${esc(flag.accn)} ↗</a>
   </article>`;
+}
+
+const prettyTitle = (t) => String(t).replace(/\beps diluted\b/gi, "diluted EPS");
+const billions = (v) => (Math.abs(v) >= 1e9 ? `${v < 0 ? "−" : ""}$${(Math.abs(v) / 1e9).toFixed(2)}B` : money(v));
+const MONTHS = ["Jan", "Feb", "Mar", "Apr", "May", "Jun", "Jul", "Aug", "Sep", "Oct", "Nov", "Dec"];
+const UNIT = { T: 1e12, B: 1e9, M: 1e6 };
+
+/** The first restatement whose detail parses becomes the featured, before-and-after card. */
+function renderFeatured() {
+  const box = $("#featured-flag");
+  const flag = state.flags.find((f) => f.check === "restatement" && f.severity === "high");
+  const m = flag && flag.detail.match(/(-?)\$([\d.]+)([TBM]) as first filed (\S+) \u2192 (-?)\$([\d.]+)([TBM]) in the (\S+) filed (\S+?)\.?$/);
+  const title = flag && flag.title.match(/^Quarter ended (\d{4})-(\d{2})-\d{2}: (.+?) restated ([+-][\d.]+%)$/);
+  if (!m || !title) { box.hidden = true; state.featured = null; return; }
+  state.featured = flag;
+  const first = Number(`${m[1]}${m[2]}`) * UNIT[m[3]];
+  const latest = Number(`${m[5]}${m[6]}`) * UNIT[m[7]];
+  const top = Math.max(Math.abs(first), Math.abs(latest));
+  const metric = prettyTitle(title[3]).replace(/^./, (c) => c.toUpperCase());
+  box.innerHTML = `
+    <div class="f-head"><span class="dot" aria-hidden="true"></span><span class="ticker">${esc(flag.ticker)}</span>
+      Quarter ended ${MONTHS[Number(title[2]) - 1]} ${title[1]}
+      <a href="${esc(flag.evidence_url)}" target="_blank" rel="noreferrer">Filing<span class="accn"> ${esc(flag.accn)}</span> ↗</a></div>
+    <h3>${esc(metric)}, restated <em>${esc(title[4])}</em></h3>
+    <div class="f-row"><span class="f-lbl">As first filed<small>${esc(m[4])}</small></span>
+      <span class="f-track"><span class="f-fill" data-w="${((Math.abs(first) / top) * 100).toFixed(1)}"></span></span><span class="f-val">${billions(first)}</span></div>
+    <div class="f-row now"><span class="f-lbl">Same quarter, a year later<small>${esc(m[9])}</small></span>
+      <span class="f-track"><span class="f-fill" data-w="100"></span></span><span class="f-val">${billions(latest)}</span></div>`;
+  box.hidden = false;
+  const fill = () => box.querySelectorAll(".f-fill").forEach((el) => (el.style.width = `${el.dataset.w}%`));
+  const seen = new IntersectionObserver((entries) => {
+    if (entries.some((e) => e.isIntersecting)) { fill(); seen.disconnect(); }
+  }, { threshold: 0.4 });
+  seen.observe(box);
 }
 
 async function loadFlags() {
   try {
     state.flags = await api("/redflags");
+    renderFeatured();
     renderFlags();
   } catch (error) {
     $("#flag-list").innerHTML = `<div class="empty">${esc(error.message)}</div>`;
@@ -252,7 +291,7 @@ async function loadFlags() {
 }
 
 function renderFlags() {
-  const items = state.flags.filter((f) => state.flagFilter === "all" || f.severity === state.flagFilter);
+  const items = state.flags.filter((f) => f !== state.featured && (state.flagFilter === "all" || f.severity === state.flagFilter));
   $("#flag-list").innerHTML = items.length ? items.map(flagHtml).join("") : `<div class="empty">Nothing at this severity.</div>`;
 }
 
@@ -272,8 +311,12 @@ async function ask(question) {
   $("#evidence-count").textContent = "";
   stage.scrollIntoView({ behavior: "smooth", block: "start" });
   const started = performance.now();
+  const waking = setTimeout(() => {
+    $("#answer-body").insertAdjacentHTML("beforeend", `<p class="waking">Waking the server. The first answer after a quiet spell takes a few seconds.</p>`);
+  }, 3500);
   try {
     const result = await api("/ask", { method: "POST", body: JSON.stringify({ question }) });
+    clearTimeout(waking);
     const seconds = ((performance.now() - started) / 1000).toFixed(1);
     const llm = result.mode === "llm";
     const badge = $("#answer-mode");
@@ -281,11 +324,13 @@ async function ask(question) {
     badge.className = llm ? "badge" : "badge extractive";
     $("#answer-timing").textContent = `${seconds}s`;
     $("#answer-body").innerHTML = renderAnswer(result.answer);
+    $("#answer-body").querySelectorAll(":scope > p, li").forEach((el, i) => (el.style.animationDelay = `${i * 90}ms`));
     $("#answer-trace").innerHTML = result.tool_trace
       .map((t) => `<li>${esc(t.tool)}<span>${esc(Object.values(t.args).filter((v) => typeof v !== "object").join(" · ").slice(0, 60))}</span></li>`)
       .join("");
     renderEvidence(result.citations);
   } catch (error) {
+    clearTimeout(waking);
     $("#answer-mode").textContent = "error";
     $("#answer-body").innerHTML = `<p>${esc(error.message)}</p>`;
   } finally {
@@ -302,17 +347,40 @@ async function renderEvidence(citations) {
     return;
   }
   list.innerHTML = citations
-    .map((c, i) => `<button type="button" class="source" data-chunk="${c.chunk_id}" style="animation-delay:${i * 50}ms">
+    .map((c, i) => `<button type="button" class="source" data-chunk="${c.chunk_id}" data-key="${esc(`${c.ticker}|${c.form}|${c.filed}`)}" style="animation-delay:${i * 50}ms">
       <span class="source-top"><span class="ticker">${esc(c.ticker)}</span>${esc(c.form)} · ${esc(c.filed)} · ${esc(sectionLabel(c.section))}</span>
       <p id="preview-${c.chunk_id}">Loading passage…</p>
     </button>`)
     .join("");
   list.querySelectorAll(".source").forEach((el) => el.addEventListener("click", () => openChunk(Number(el.dataset.chunk))));
+  linkCitations();
   for (const c of citations) {
     api(`/chunks/${c.chunk_id}`).then((chunk) => {
       const preview = document.getElementById(`preview-${c.chunk_id}`);
       if (preview) preview.textContent = previewOf(chunk.content);
     }).catch(() => {});
+  }
+}
+
+/** A citation chip and its evidence card light up together; clicking a chip opens the passage. */
+function linkCitations() {
+  const sources = [...document.querySelectorAll("#evidence-list .source")];
+  const chips = [...document.querySelectorAll("#answer-body .cite")];
+  const light = (key, on) => {
+    if (!key) return;
+    for (const el of [...sources, ...chips]) if (el.dataset.key === key) el.classList.toggle("lit", on);
+  };
+  for (const chip of chips) {
+    const match = sources.find((el) => el.dataset.key === chip.dataset.key);
+    if (!match) continue;
+    chip.classList.add("linkable");
+    chip.addEventListener("mouseenter", () => light(chip.dataset.key, true));
+    chip.addEventListener("mouseleave", () => light(chip.dataset.key, false));
+    chip.addEventListener("click", () => openChunk(Number(match.dataset.chunk)));
+  }
+  for (const el of sources) {
+    el.addEventListener("mouseenter", () => light(el.dataset.key, true));
+    el.addEventListener("mouseleave", () => light(el.dataset.key, false));
   }
 }
 
@@ -391,6 +459,7 @@ function autosize(textarea) {
 
 document.addEventListener("DOMContentLoaded", () => {
   const input = $("#question-input");
+  if (window.matchMedia("(max-width: 600px)").matches) input.placeholder = "Ask the filings…";
   input.addEventListener("input", () => autosize(input));
   input.addEventListener("keydown", (event) => {
     if (event.key === "Enter" && !event.shiftKey) {
@@ -426,7 +495,24 @@ document.addEventListener("DOMContentLoaded", () => {
   });
   $("#search-form").addEventListener("submit", (event) => { event.preventDefault(); runSearch(); });
   document.querySelectorAll("[data-close]").forEach((el) => el.addEventListener("click", closeDrawer));
-  document.addEventListener("keydown", (event) => { if (event.key === "Escape") closeDrawer(); });
+  document.addEventListener("keydown", (event) => {
+    if (event.key === "Escape") return closeDrawer();
+    const typing = /^(INPUT|TEXTAREA)$/.test(document.activeElement?.tagName || "");
+    if ((event.key === "/" && !typing) || (event.key === "k" && (event.metaKey || event.ctrlKey))) {
+      event.preventDefault();
+      input.focus();
+      input.select();
+    }
+  });
+
+  const links = new Map([...document.querySelectorAll(".nav a")].map((a) => [a.getAttribute("href").slice(1), a]));
+  const spy = new IntersectionObserver((entries) => {
+    for (const entry of entries) {
+      if (!entry.isIntersecting) continue;
+      links.forEach((a, id) => a.classList.toggle("active", id === entry.target.id));
+    }
+  }, { rootMargin: "-45% 0px -50% 0px" });
+  links.forEach((_, id) => { const el = document.getElementById(id); if (el) spy.observe(el); });
 
   const observer = new IntersectionObserver(
     (entries) => entries.forEach((entry) => { if (entry.isIntersecting) { entry.target.classList.add("in"); observer.unobserve(entry.target); } }),
