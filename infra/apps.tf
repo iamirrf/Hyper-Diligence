@@ -163,7 +163,7 @@ resource "azurerm_container_app_job" "ingest" {
     }
   }
 
-  depends_on = [local.app_prereqs, azurerm_postgresql_flexible_server_firewall_rule.app_egress]
+  depends_on = [local.app_prereqs, azurerm_postgresql_flexible_server_firewall_rule.azure_services]
 }
 
 resource "azurerm_container_app_job" "evals" {
@@ -218,5 +218,5 @@ resource "azurerm_container_app_job" "evals" {
     }
   }
 
-  depends_on = [local.app_prereqs, azurerm_postgresql_flexible_server_firewall_rule.app_egress]
+  depends_on = [local.app_prereqs, azurerm_postgresql_flexible_server_firewall_rule.azure_services]
 }

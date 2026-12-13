@@ -120,7 +120,7 @@ resource "azurerm_postgresql_flexible_server" "main" {
   backup_retention_days         = 7
   administrator_login           = "hdadmin"
   administrator_password        = random_password.pg.result
-  public_network_access_enabled = true # firewall below admits only the app's egress IPs
+  public_network_access_enabled = true # firewall admits Azure services only (see rule below)
   tags                          = local.tags
 
   lifecycle {
@@ -154,16 +154,22 @@ resource "azurerm_container_app_environment" "main" {
   resource_group_name        = azurerm_resource_group.main.name
   log_analytics_workspace_id = azurerm_log_analytics_workspace.main.id
   tags                       = local.tags
+
+  lifecycle {
+    ignore_changes = [workload_profile] # Azure adds the default Consumption profile
+  }
 }
 
-# Apps and jobs in one Consumption environment share its egress IPs, so the
-# API's outbound list also covers the ingest and eval jobs.
-resource "azurerm_postgresql_flexible_server_firewall_rule" "app_egress" {
-  for_each         = toset(azurerm_container_app.api.outbound_ip_addresses)
-  name             = "cae-${replace(each.value, ".", "-")}"
+# Consumption Container Apps environments egress from a large shared pool
+# (184 addresses in North Central US), and Postgres applies firewall rules
+# one at a time, so per-IP rules are impractical. This is Azure's standard
+# "allow Azure services" rule (0.0.0.0): connections still need TLS and the
+# Key Vault-held password. Next step: VNet integration + private endpoint.
+resource "azurerm_postgresql_flexible_server_firewall_rule" "azure_services" {
+  name             = "allow-azure-services"
   server_id        = azurerm_postgresql_flexible_server.main.id
-  start_ip_address = each.value
-  end_ip_address   = each.value
+  start_ip_address = "0.0.0.0"
+  end_ip_address   = "0.0.0.0"
 }
 
 resource "azurerm_postgresql_flexible_server_firewall_rule" "admin" {

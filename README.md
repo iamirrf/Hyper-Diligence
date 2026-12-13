@@ -1,8 +1,8 @@
 # Hyper-Diligence
 
-Ask questions across SEC filings and get answers that cite the filing, section and date. Built December 2026.
+Ask questions across SEC filings and get answers that cite the filing, section and date.
 
-**Live:** LIVE_URL_PLACEHOLDER
+**Live:** [https://ca-hyperdiligence-api.wonderfulbeach-ac84af10.northcentralus.azurecontainerapps.io](https://ca-hyperdiligence-api.wonderfulbeach-ac84af10.northcentralus.azurecontainerapps.io)
 
 Two pipelines feed one Postgres database:
 
