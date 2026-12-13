@@ -32,10 +32,10 @@
         <span>Hyper-Diligence</span>
       </a>
       <nav class="nav" aria-label="Sections">
-        <a href="#companies">Companies</a>
-        <a href="#flags">Red flags</a>
-        <a href="#lab">Retrieval lab</a>
-        <a href="#pipeline">Pipeline</a>
+        <a href="#companies">Watchlist</a>
+        <a href="#flags">Change alerts</a>
+        <a href="#lab">Quality</a>
+        <a href="#pipeline">How it works</a>
       </nav>
       <div class="status" id="status" role="status">
         <span class="dot" aria-hidden="true"></span>
@@ -46,8 +46,8 @@
     <main id="top">
       <section class="hero reveal">
         <p class="eyebrow"><span id="hero-tickers">AAPL · MSFT · NVDA · JPM · TSLA</span></p>
-        <h1>SEC filings,<br /><em>answered with sources.</em></h1>
-        <p class="lede"><strong id="hero-filings">19</strong> filings · 10-K + 8-K earnings releases · every claim cited</p>
+        <h1>Know what the filings say,<br /><em>and when the numbers change.</em></h1>
+        <p class="lede">Cited answers from <strong id="hero-filings">19</strong> SEC filings · alerts when a reported number moves</p>
 
         <form class="ask" id="ask-form" autocomplete="off">
           <label class="sr-only" for="question-input">Question</label>
@@ -64,6 +64,13 @@
           <button type="button" data-q="What credit risks does JPMorganChase list in its risk factors?">JPMorgan credit risk</button>
           <button type="button" data-q="What can natural disasters do to Apple's supply chain?">Apple supply chain</button>
         </div>
+      </section>
+
+      <section class="proof reveal" aria-label="At a glance">
+        <div class="stat"><span class="stat-num" id="stat-pages">≈1,250</span><span class="stat-label">pages of filings, searchable in milliseconds</span></div>
+        <div class="stat"><span class="stat-num" id="stat-values">82,976</span><span class="stat-label">reported values tracked across filings</span></div>
+        <div class="stat accent"><span class="stat-num" id="stat-changed">1 in 22</span><span class="stat-label">changed after they were first filed</span></div>
+        <div class="stat"><span class="stat-num" id="stat-flags">11</span><span class="stat-label">alerts, each linked to its source filing</span></div>
       </section>
 
       <section class="answer-stage" id="answer-stage" hidden aria-live="polite">
@@ -86,8 +93,8 @@
       <section class="band reveal" id="companies">
         <div class="band-head">
           <p class="eyebrow">01</p>
-          <h2>Companies</h2>
-          <p class="sub">Annual XBRL figures. Select one for trends and flags.</p>
+          <h2>Watchlist</h2>
+          <p class="sub">Each issuer's own reported figures. Select one for trends and alerts.</p>
         </div>
         <div class="company-grid" id="company-grid"></div>
         <div class="company-detail" id="company-detail" hidden></div>
@@ -96,8 +103,8 @@
       <section class="band reveal" id="flags">
         <div class="band-head">
           <p class="eyebrow">02</p>
-          <h2>Red flags</h2>
-          <p class="sub">Restatements · balance-sheet integrity · cash conversion · revenue swings · leverage</p>
+          <h2>Change alerts</h2>
+          <p class="sub">Restated figures, balance-sheet gaps, weak cash conversion, revenue swings, rising leverage.</p>
         </div>
         <div class="segmented" id="flag-filter" role="tablist" aria-label="Severity">
           <button type="button" role="tab" aria-selected="true" data-sev="all">All</button>
@@ -111,7 +118,7 @@
       <section class="band reveal" id="lab">
         <div class="band-head">
           <p class="eyebrow">03</p>
-          <h2>Retrieval evaluation</h2>
+          <h2>Quality, measured</h2>
           <p class="sub" id="eval-summary">Labelled questions, each keyed to a verbatim quote.</p>
         </div>
         <div class="lab-grid">
@@ -140,7 +147,7 @@
       <section class="band reveal" id="pipeline">
         <div class="band-head">
           <p class="eyebrow">04</p>
-          <h2>Pipeline</h2>
+          <h2>How it works</h2>
         </div>
         <div class="lanes">
           <div class="lane">

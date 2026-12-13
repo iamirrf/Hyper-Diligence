@@ -128,6 +128,7 @@ async function loadCorpus() {
     const filings = corpus.companies.reduce((n, c) => n + c.filings.length, 0);
     $("#hero-filings").textContent = filings;
     $("#hero-tickers").textContent = corpus.companies.map((c) => c.ticker).join(" · ");
+    renderProof(corpus);
     const brain = corpus.chat_provider === "azure_openai" ? "Azure OpenAI" : corpus.chat_provider === "openai" ? "OpenAI" : "extractive";
     $("#status-text").textContent = `${corpus.chunks.toLocaleString()} passages · ${MODE_LABEL[corpus.retrieval_mode] || corpus.retrieval_mode} · ${brain}`;
     status.classList.add("live");
@@ -139,6 +140,28 @@ async function loadCorpus() {
     $("#status-text").textContent = "Offline";
     $("#company-grid").innerHTML = `<div class="empty">Could not reach the API (${esc(error.message)}).</div>`;
   }
+}
+
+function countUp(el, target, format) {
+  const reduce = window.matchMedia("(prefers-reduced-motion: reduce)").matches;
+  if (reduce) { el.textContent = format(target); return; }
+  const started = performance.now();
+  const tick = (now) => {
+    const t = Math.min(1, (now - started) / 1400);
+    el.textContent = format(Math.round(target * (1 - Math.pow(1 - t, 3))));
+    if (t < 1) requestAnimationFrame(tick);
+  };
+  requestAnimationFrame(tick);
+}
+
+function renderProof(corpus) {
+  const stats = corpus.stats || {};
+  const flags = corpus.companies.reduce((n, c) => n + Object.values(c.flags).reduce((a, b) => a + b, 0), 0);
+  const fmt = (n) => n.toLocaleString();
+  if (corpus.pages) countUp($("#stat-pages"), corpus.pages, (n) => `≈${fmt(n)}`);
+  if (stats.curated_values) countUp($("#stat-values"), stats.curated_values, fmt);
+  if (stats.curated_values && stats.changed_values) $("#stat-changed").textContent = `1 in ${Math.round(stats.curated_values / stats.changed_values)}`;
+  countUp($("#stat-flags"), flags, fmt);
 }
 
 async function renderCompanies(companies) {

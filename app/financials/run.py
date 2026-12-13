@@ -17,7 +17,7 @@ logger = logging.getLogger(__name__)
 DEFAULT_TICKERS = ["AAPL", "MSFT", "NVDA", "JPM", "TSLA"]
 
 
-def load_to_postgres(metrics: pd.DataFrame, flags: pd.DataFrame) -> None:
+def load_to_postgres(metrics: pd.DataFrame, flags: pd.DataFrame, stats: dict[str, int] | None = None) -> None:
     """Replace both tables in one transaction, so readers never see half a refresh."""
 
     metric_rows = [
@@ -43,6 +43,11 @@ def load_to_postgres(metrics: pd.DataFrame, flags: pd.DataFrame) -> None:
                    VALUES (%s, %s, %s, %s, %s, %s, %s, %s, %s);""",
                 flag_rows,
             )
+            cursor.executemany(
+                """INSERT INTO pipeline_stats (key, value) VALUES (%s, %s)
+                   ON CONFLICT (key) DO UPDATE SET value = EXCLUDED.value, updated_at = now();""",
+                list((stats or {}).items()),
+            )
     logger.info("financials_loaded", extra={"metrics": len(metric_rows), "flags": len(flag_rows)})
 
 
@@ -56,8 +61,15 @@ def run(tickers: list[str], skip_spark: bool = False, refresh: bool = False) -> 
     curated = load_curated(CURATED_DIR)
     metrics = annual_metrics(curated)
     flags = flags_frame(find_red_flags(curated, metrics))
-    load_to_postgres(metrics, flags)
-    stats.update({"metric_rows": len(metrics), "red_flags": len(flags)})
+    # Headline numbers for the UI, computed from the curated data itself so they
+    # are right whether or not Spark ran in this invocation.
+    stats.update({
+        "curated_values": len(curated),
+        "changed_values": int(curated["restated"].sum()),
+        "metric_rows": len(metrics),
+        "red_flags": len(flags),
+    })
+    load_to_postgres(metrics, flags, stats)
     return stats
 
 

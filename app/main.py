@@ -116,6 +116,8 @@ class ChunkResponse(BaseModel):
 class CorpusResponse(BaseModel):
     companies: list[CompanyResponse]
     chunks: int
+    pages: int = 0
+    stats: dict[str, int] = {}
     retrieval_mode: str
     chat_provider: str
 
@@ -208,7 +210,10 @@ def corpus() -> CorpusResponse:
             """
         ).fetchall()
         flag_counts = conn.execute("SELECT ticker, severity, COUNT(*) AS n FROM red_flags GROUP BY 1, 2;").fetchall()
-        total = conn.execute("SELECT COUNT(*) AS n FROM chunks;").fetchone()
+        total = conn.execute(
+            "SELECT COUNT(*) AS n, COALESCE(SUM(array_length(regexp_split_to_array(content, '\\s+'), 1)), 0) AS words FROM chunks;"
+        ).fetchone()
+        stats = {row["key"]: int(row["value"]) for row in conn.execute("SELECT key, value FROM pipeline_stats;").fetchall()}
 
     companies: dict[str, CompanyResponse] = {}
     for row in filings:
@@ -229,9 +234,21 @@ def corpus() -> CorpusResponse:
     return CorpusResponse(
         companies=list(companies.values()),
         chunks=int(total["n"] if total else 0),
+        pages=_estimated_pages(int(total["words"] if total else 0)),
+        stats=stats,
         retrieval_mode=settings.retrieval_mode,
         chat_provider=settings.chat_provider,
     )
+
+
+def _estimated_pages(chunk_words: int) -> int:
+    """Pages of filing text behind the passages, to the nearest 50.
+
+    Chunks are 800 tokens with a 150-token overlap, so about 650/800 of the
+    summed words are unique; a printed filing page holds roughly 500 words.
+    """
+
+    return int(round(chunk_words * 650 / 800 / 500 / 50) * 50)
 
 
 @app.get("/chunks/{chunk_id}", response_model=ChunkResponse)

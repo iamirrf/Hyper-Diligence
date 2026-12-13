@@ -127,6 +127,15 @@ def init_schema() -> None:
             );
             """
         )
+        conn.execute(
+            """
+            CREATE TABLE IF NOT EXISTS pipeline_stats (
+                key TEXT PRIMARY KEY,
+                value BIGINT NOT NULL,
+                updated_at TIMESTAMPTZ NOT NULL DEFAULT now()
+            );
+            """
+        )
         conn.commit()
     logger.info("schema_ready")
 
@@ -137,6 +146,7 @@ def reset_schema() -> None:
     settings = get_settings()
     logger.warning("resetting_schema", extra={"database_url": _redact_url(settings.database_url)})
     with psycopg.connect(settings.database_url) as conn:
+        conn.execute("DROP TABLE IF EXISTS pipeline_stats;")
         conn.execute("DROP TABLE IF EXISTS red_flags;")
         conn.execute("DROP TABLE IF EXISTS financial_metrics;")
         conn.execute("DROP TABLE IF EXISTS chunks;")
