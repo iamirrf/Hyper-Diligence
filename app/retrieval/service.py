@@ -1,3 +1,5 @@
+"""One search entry point for every retrieval mode: bm25, dense, hybrid and hybrid_rerank."""
+
 from typing import Literal
 
 from app.retrieval.bm25 import bm25_search

@@ -1,3 +1,5 @@
+"""Settings read from the environment (or .env): database, storage, embedding, model and retrieval choices."""
+
 from functools import lru_cache
 
 from pydantic_settings import BaseSettings, SettingsConfigDict

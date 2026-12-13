@@ -1,3 +1,5 @@
+"""Reciprocal rank fusion: combine ranked lists by rank, not by score."""
+
 from dataclasses import replace
 
 from app.retrieval.types import SearchResult

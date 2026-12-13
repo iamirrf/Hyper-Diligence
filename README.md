@@ -4,6 +4,13 @@ Ask questions across SEC filings and get answers that cite the filing, section a
 
 **Live:** [https://ca-hyperdiligence-api.wonderfulbeach-ac84af10.northcentralus.azurecontainerapps.io](https://ca-hyperdiligence-api.wonderfulbeach-ac84af10.northcentralus.azurecontainerapps.io)
 
+| Doc | What's in it |
+|---|---|
+| [Architecture](docs/ARCHITECTURE.md) | Module map and the design decisions behind it |
+| [Evaluation](docs/EVALUATION.md) | Test set, metrics, paired bootstrap, and what changed the result |
+| [Data](docs/DATA.md) | Pinned corpus, PySpark curation, red-flag rules and thresholds |
+| [Operations](docs/OPERATIONS.md) | Azure resources, deploy, runbook, and the move from AWS |
+
 Two pipelines feed one Postgres database:
 
 - **Text.** 10-Ks and 8-K earnings releases (Exhibit 99.x) from EDGAR, pinned by accession. Parsed into real Item sections, chunked, embedded (MiniLM, 384-d) into pgvector, and searched with hybrid retrieval (BM25 + dense, reciprocal rank fusion). Azure OpenAI answers with tool calls and inline citations.
@@ -68,4 +75,8 @@ Terraform in [`infra/`](infra/); one command: `scripts/azure_deploy.sh`.
 
 Not done: private networking, sign-in, CI/CD to Azure (deploys run from the script), Content Safety.
 
-The earlier AWS target (EC2 + S3) remains as a manual workflow in `.github/workflows/deploy.yml`.
+The earlier AWS target (EC2 + S3) remains as a manual workflow in `.github/workflows/deploy.yml`; [Operations](docs/OPERATIONS.md#from-aws-to-azure) covers the move and what broke on the way.
+
+## UI
+
+Static HTML, CSS and JavaScript in [`app/ui/`](app/ui/), served by FastAPI; no build step. Glass (backdrop blur) is used only on floating chrome: the top bar, the question bar and the source drawer. Content sits on quiet surfaces with hairline edges, one blue accent marks what is interactive or cited, and severity colours appear only where severity is shown. It honours reduced motion and reduced transparency.

@@ -93,7 +93,7 @@ function renderAnswer(text) {
   return html + (inList ? "</ul>" : "");
 }
 
-function sparkline(values, { width = 200, height = 42, stroke = "#d9b26f", fill = true } = {}) {
+function sparkline(values, { width = 200, height = 42, stroke = "#2997ff", fill = true } = {}) {
   const clean = values.filter((v) => v !== null && v !== undefined);
   if (clean.length < 2) return `<svg viewBox="0 0 ${width} ${height}"></svg>`;
   const min = Math.min(...clean, 0);
@@ -104,13 +104,11 @@ function sparkline(values, { width = 200, height = 42, stroke = "#d9b26f", fill 
   const path = points.map(([x, y], i) => `${i ? "L" : "M"}${x.toFixed(1)},${y.toFixed(1)}`).join(" ");
   const id = `g${Math.random().toString(36).slice(2, 8)}`;
   const zeroY = height - 4 - ((0 - min) / span) * (height - 8);
-  const [lx, ly] = points[points.length - 1];
   return `<svg viewBox="0 0 ${width} ${height}" preserveAspectRatio="none" aria-hidden="true">
-    <defs><linearGradient id="${id}" x1="0" x2="0" y1="0" y2="1"><stop offset="0" stop-color="${stroke}" stop-opacity=".28"/><stop offset="1" stop-color="${stroke}" stop-opacity="0"/></linearGradient></defs>
+    <defs><linearGradient id="${id}" x1="0" x2="0" y1="0" y2="1"><stop offset="0" stop-color="${stroke}" stop-opacity=".22"/><stop offset="1" stop-color="${stroke}" stop-opacity="0"/></linearGradient></defs>
     ${min < 0 ? `<line x1="0" x2="${width}" y1="${zeroY}" y2="${zeroY}" stroke="rgba(255,255,255,.15)" stroke-dasharray="2 3"/>` : ""}
     ${fill ? `<path d="${path} L${width},${height} L0,${height} Z" fill="url(#${id})"/>` : ""}
     <path d="${path}" fill="none" stroke="${stroke}" stroke-width="1.6" vector-effect="non-scaling-stroke" stroke-linejoin="round"/>
-    <circle cx="${lx}" cy="${ly}" r="2.6" fill="${stroke}"/>
   </svg>`;
 }
 
@@ -212,7 +210,7 @@ async function openCompany(ticker) {
       const prev = series[series.length - 2];
       const change = prev && prev.value ? (last.value - prev.value) / Math.abs(prev.value) : null;
       const delta = change === null ? "" : `<span class="delta ${change >= 0 ? "up" : "down"}">${change >= 0 ? "▲" : "▼"} ${Math.abs(change * 100).toFixed(1)}% YoY</span>`;
-      const color = key === "eps_diluted" ? "#86b6ff" : "#d9b26f";
+      const color = key === "eps_diluted" ? "#a1a1a6" : "#2997ff";
       return `<div class="chart">
         <div class="label">${label}</div>
         <div class="value">${money(last.value, last.unit)}</div>${delta}
@@ -340,11 +338,10 @@ async function loadEvals() {
     const evals = await api("/evals");
     const modes = Object.entries(evals.modes);
     if (!modes.length) return;
-    const best = Math.max(...modes.map(([, m]) => m.mrr));
     $("#eval-n").textContent = evals.n_questions ? `n = ${evals.n_questions}` : "";
     $("#eval-bars").innerHTML = modes
-      .map(([mode, m]) => `<div class="bar-row ${m.mrr === best ? "best" : ""} ${mode.includes("rerank") ? "alt" : ""}">
-        <span class="mode">${esc(MODE_LABEL[mode] || mode)}</span>
+      .map(([mode, m]) => `<div class="bar-row ${mode === "hybrid" ? "best" : ""}">
+        <span class="mode">${esc(MODE_LABEL[mode] || mode)}${mode === "hybrid" ? ' <span class="default-tag">default</span>' : ""}</span>
         <span class="bar-track"><span class="bar-fill" data-w="${(m.mrr * 100).toFixed(1)}"></span></span>
         <span class="num">${m.mrr.toFixed(3)}<small>${m.p50_ms !== undefined ? `${Math.round(m.p50_ms)} ms · R@5 ${m.recall_at_5.toFixed(2)}` : `R@5 ${m.recall_at_5.toFixed(2)}`}</small></span>
       </div>`)

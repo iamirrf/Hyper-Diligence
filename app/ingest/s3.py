@@ -1,3 +1,5 @@
+"""Raw-filing storage on S3, kept for the original AWS deployment."""
+
 import logging
 
 from app.config import get_settings
