@@ -1,3 +1,5 @@
+"""Ingest the pinned corpus: fetch each filing, store the raw HTML, chunk, embed and load into Postgres. Skips filings already loaded."""
+
 import argparse
 import json
 import logging

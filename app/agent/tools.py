@@ -1,3 +1,5 @@
+"""Tools the model can call: search_filings, list_filings, get_financials, get_red_flags and calculator."""
+
 import ast
 import operator
 from typing import Any

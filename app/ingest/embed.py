@@ -1,3 +1,5 @@
+"""Sentence embeddings (all-MiniLM-L6-v2, 384-d) for passages and queries."""
+
 import logging
 import time
 from functools import lru_cache

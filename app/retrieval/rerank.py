@@ -1,3 +1,5 @@
+"""Optional cross-encoder re-ranking of fused candidates (off by default; see docs/EVALUATION.md)."""
+
 from dataclasses import replace
 from functools import lru_cache
 import logging

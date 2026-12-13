@@ -1,3 +1,5 @@
+"""In-memory BM25 keyword search over every chunk, with ticker and form filters."""
+
 import logging
 import re
 from dataclasses import dataclass

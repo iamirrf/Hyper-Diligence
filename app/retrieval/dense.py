@@ -1,3 +1,5 @@
+"""Dense search: cosine distance over pgvector embeddings."""
+
 from typing import Any
 
 from app.db import get_connection

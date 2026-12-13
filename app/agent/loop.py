@@ -1,3 +1,5 @@
+"""Answering: a tool-calling loop over Azure OpenAI (or OpenAI) that must cite every claim, with an extractive fallback that quotes passages."""
+
 import json
 import logging
 import re

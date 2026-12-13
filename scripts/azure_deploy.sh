@@ -2,9 +2,10 @@
 # One-command Azure deploy for Hyper-Diligence (minimum version: API + Postgres + Blob).
 #
 # Prereqs: `az login` on the startup-credit subscription, infra/prod.tfvars filled in.
-# Stages exist because two values are unknown until earlier resources exist:
-#   1. the registry must exist before an image can be built into it;
-#   2. the API's egress IPs must exist before Postgres can allow-list them.
+# Stages exist because the registry must exist before an image can be built into it.
+# Stage 2 brings the API up before the slower resources, so a bad image fails fast.
+# (It once also produced the API's egress IPs for per-IP Postgres rules; Postgres now
+# uses a single "allow Azure services" rule. See docs/OPERATIONS.md.)
 # Re-running is safe: every stage is idempotent and ingestion skips filings it already has.
 set -euo pipefail
 
@@ -38,11 +39,11 @@ else
   az acr build -r "$ACR" -t "hyper-diligence:${TAG}" . -o none
 fi
 
-log "Stage 2/4: API (creates the environment's egress IPs)"
+log "Stage 2/4: Container Apps environment and API"
 $TF apply -input=false -auto-approve -var-file="${TFVARS}" -var="image_tag=${TAG}" \
   -target=azurerm_container_app.api
 
-log "Stage 3/4: everything else (Postgres firewall, jobs)"
+log "Stage 3/4: everything else (Postgres, Key Vault, jobs)"
 $TF apply -input=false -auto-approve -var-file="${TFVARS}" -var="image_tag=${TAG}"
 
 RG="$($TF output -raw resource_group)"

@@ -1,3 +1,5 @@
+"""Postgres access: a pooled connection with pgvector registered, and the schema (`python -m app.db --init`)."""
+
 import argparse
 import logging
 from collections.abc import Iterator

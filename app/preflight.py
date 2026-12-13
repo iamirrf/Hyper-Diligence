@@ -1,3 +1,5 @@
+"""Pre-flight checks before ingest: database, storage, EDGAR reachability and the embedding model."""
+
 import argparse
 import logging
 from dataclasses import dataclass

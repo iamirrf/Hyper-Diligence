@@ -1,3 +1,5 @@
+"""SEC EDGAR client: declared User-Agent, backoff on 403/429/5xx honouring Retry-After, and filing lookup by accession."""
+
 import json
 import logging
 import time

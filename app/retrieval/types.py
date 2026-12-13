@@ -1,3 +1,5 @@
+"""The search result shared by every retrieval mode."""
+
 from dataclasses import dataclass
 from datetime import date
 

@@ -1,3 +1,5 @@
+"""FastAPI app: question answering, search, corpus, financials, red flags, evals and health endpoints, plus the static UI."""
+
 import json
 import logging
 from datetime import date

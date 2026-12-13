@@ -1,3 +1,5 @@
+"""Drafts candidate eval questions from sampled passages with a language model; a person keys each kept question to a verbatim quote."""
+
 import json
 import logging
 from collections import defaultdict
