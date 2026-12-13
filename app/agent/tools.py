@@ -87,7 +87,7 @@ def search_filings(query: str, ticker: str | None = None, form: str | None = Non
             "ticker": result.ticker,
             "form": result.form,
             "filed": result.filed.isoformat(),
-            "section": result.section,
+            "section": (result.section or "").rstrip(". "),
             "content": result.content,
         }
         for result in results

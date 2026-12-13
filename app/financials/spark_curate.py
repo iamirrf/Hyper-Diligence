@@ -151,7 +151,9 @@ def curate(facts: DataFrame) -> DataFrame:
         F.col("accn").alias("original_accn"),
     )
     return latest.join(original, on=FACT_KEY, how="inner").withColumn(
-        "restated", F.abs(F.col("val") - F.col("original_val")) > F.lit(1e-9) * F.greatest(F.abs("original_val"), F.lit(1.0))
+        "restated",
+        F.abs(F.col("val") - F.col("original_val"))
+        > F.lit(1e-9) * F.greatest(F.abs("original_val"), F.lit(1.0)),
     )
 
 
