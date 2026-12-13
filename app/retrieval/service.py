@@ -11,7 +11,7 @@ SearchMode = Literal["dense", "bm25", "hybrid", "hybrid_rerank"]
 
 def search(
     query: str,
-    mode: SearchMode = "hybrid_rerank",
+    mode: SearchMode = "hybrid",
     k: int = 5,
     ticker: str | None = None,
     form: str | None = None,

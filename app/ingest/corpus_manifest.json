@@ -1,0 +1,195 @@
+{
+  "frozen_on": "2026-12-12",
+  "filings": [
+    {
+      "ticker": "AAPL",
+      "cik": "320193",
+      "accession": "0000320193-26-000026",
+      "form": "10-K",
+      "filed": "2026-11-03",
+      "primary_document": "aapl-20260926.htm",
+      "source_url": "https://www.sec.gov/Archives/edgar/data/320193/000032019326000026/aapl-20260926.htm",
+      "items": ""
+    },
+    {
+      "ticker": "AAPL",
+      "cik": "320193",
+      "accession": "0000320193-25-000079",
+      "form": "10-K",
+      "filed": "2025-10-31",
+      "primary_document": "aapl-20250927.htm",
+      "source_url": "https://www.sec.gov/Archives/edgar/data/320193/000032019325000079/aapl-20250927.htm",
+      "items": ""
+    },
+    {
+      "ticker": "AAPL",
+      "cik": "320193",
+      "accession": "0000320193-26-000024",
+      "form": "8-K",
+      "filed": "2026-11-02",
+      "primary_document": "aapl-20261102.htm",
+      "source_url": "https://www.sec.gov/Archives/edgar/data/320193/000032019326000024/aapl-20261102.htm",
+      "items": "2.02,9.01"
+    },
+    {
+      "ticker": "AAPL",
+      "cik": "320193",
+      "accession": "0000320193-26-000018",
+      "form": "8-K",
+      "filed": "2026-07-30",
+      "primary_document": "aapl-20260730.htm",
+      "source_url": "https://www.sec.gov/Archives/edgar/data/320193/000032019326000018/aapl-20260730.htm",
+      "items": "2.02,9.01"
+    },
+    {
+      "ticker": "MSFT",
+      "cik": "789019",
+      "accession": "0001193125-26-323660",
+      "form": "10-K",
+      "filed": "2026-07-29",
+      "primary_document": "msft-20260630.htm",
+      "source_url": "https://www.sec.gov/Archives/edgar/data/789019/000119312526323660/msft-20260630.htm",
+      "items": ""
+    },
+    {
+      "ticker": "MSFT",
+      "cik": "789019",
+      "accession": "0000950170-25-100235",
+      "form": "10-K",
+      "filed": "2025-07-30",
+      "primary_document": "msft-20250630.htm",
+      "source_url": "https://www.sec.gov/Archives/edgar/data/789019/000095017025100235/msft-20250630.htm",
+      "items": ""
+    },
+    {
+      "ticker": "MSFT",
+      "cik": "789019",
+      "accession": "0001193125-26-436122",
+      "form": "8-K",
+      "filed": "2026-10-28",
+      "primary_document": "msft-20261028.htm",
+      "source_url": "https://www.sec.gov/Archives/edgar/data/789019/000119312526436122/msft-20261028.htm",
+      "items": "2.02,9.01"
+    },
+    {
+      "ticker": "MSFT",
+      "cik": "789019",
+      "accession": "0001193125-26-323632",
+      "form": "8-K",
+      "filed": "2026-07-29",
+      "primary_document": "msft-20260729.htm",
+      "source_url": "https://www.sec.gov/Archives/edgar/data/789019/000119312526323632/msft-20260729.htm",
+      "items": "2.02,9.01"
+    },
+    {
+      "ticker": "NVDA",
+      "cik": "1045810",
+      "accession": "0001045810-26-000021",
+      "form": "10-K",
+      "filed": "2026-02-25",
+      "primary_document": "nvda-20260125.htm",
+      "source_url": "https://www.sec.gov/Archives/edgar/data/1045810/000104581026000021/nvda-20260125.htm",
+      "items": ""
+    },
+    {
+      "ticker": "NVDA",
+      "cik": "1045810",
+      "accession": "0001045810-25-000023",
+      "form": "10-K",
+      "filed": "2025-02-26",
+      "primary_document": "nvda-20250126.htm",
+      "source_url": "https://www.sec.gov/Archives/edgar/data/1045810/000104581025000023/nvda-20250126.htm",
+      "items": ""
+    },
+    {
+      "ticker": "NVDA",
+      "cik": "1045810",
+      "accession": "0001045810-26-000088",
+      "form": "8-K",
+      "filed": "2026-11-17",
+      "primary_document": "nvda-20261117.htm",
+      "source_url": "https://www.sec.gov/Archives/edgar/data/1045810/000104581026000088/nvda-20261117.htm",
+      "items": "2.02,9.01"
+    },
+    {
+      "ticker": "NVDA",
+      "cik": "1045810",
+      "accession": "0001045810-26-000073",
+      "form": "8-K",
+      "filed": "2026-08-26",
+      "primary_document": "nvda-20260826.htm",
+      "source_url": "https://www.sec.gov/Archives/edgar/data/1045810/000104581026000073/nvda-20260826.htm",
+      "items": "2.02,9.01"
+    },
+    {
+      "ticker": "JPM",
+      "cik": "19617",
+      "accession": "0001628280-26-008131",
+      "form": "10-K",
+      "filed": "2026-02-13",
+      "primary_document": "jpm-20251231.htm",
+      "source_url": "https://www.sec.gov/Archives/edgar/data/19617/000162828026008131/jpm-20251231.htm",
+      "items": ""
+    },
+    {
+      "ticker": "JPM",
+      "cik": "19617",
+      "accession": "0001628280-26-065582",
+      "form": "8-K",
+      "filed": "2026-10-13",
+      "primary_document": "jpm-20261013.htm",
+      "source_url": "https://www.sec.gov/Archives/edgar/data/19617/000162828026065582/jpm-20261013.htm",
+      "items": "2.02,9.01"
+    },
+    {
+      "ticker": "JPM",
+      "cik": "19617",
+      "accession": "0001628280-26-048078",
+      "form": "8-K",
+      "filed": "2026-07-14",
+      "primary_document": "jpm-20260714.htm",
+      "source_url": "https://www.sec.gov/Archives/edgar/data/19617/000162828026048078/jpm-20260714.htm",
+      "items": "2.02,9.01"
+    },
+    {
+      "ticker": "TSLA",
+      "cik": "1318605",
+      "accession": "0001628280-26-003952",
+      "form": "10-K",
+      "filed": "2026-01-29",
+      "primary_document": "tsla-20251231.htm",
+      "source_url": "https://www.sec.gov/Archives/edgar/data/1318605/000162828026003952/tsla-20251231.htm",
+      "items": ""
+    },
+    {
+      "ticker": "TSLA",
+      "cik": "1318605",
+      "accession": "0001628280-25-003063",
+      "form": "10-K",
+      "filed": "2025-01-30",
+      "primary_document": "tsla-20241231.htm",
+      "source_url": "https://www.sec.gov/Archives/edgar/data/1318605/000162828025003063/tsla-20241231.htm",
+      "items": ""
+    },
+    {
+      "ticker": "TSLA",
+      "cik": "1318605",
+      "accession": "0001628280-26-066738",
+      "form": "8-K",
+      "filed": "2026-10-21",
+      "primary_document": "tsla-20261021.htm",
+      "source_url": "https://www.sec.gov/Archives/edgar/data/1318605/000162828026066738/tsla-20261021.htm",
+      "items": "2.02,9.01"
+    },
+    {
+      "ticker": "TSLA",
+      "cik": "1318605",
+      "accession": "0001628280-26-064366",
+      "form": "8-K",
+      "filed": "2026-10-02",
+      "primary_document": "tsla-20261002.htm",
+      "source_url": "https://www.sec.gov/Archives/edgar/data/1318605/000162828026064366/tsla-20261002.htm",
+      "items": "2.02,9.01"
+    }
+  ]
+}

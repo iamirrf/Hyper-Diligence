@@ -2,9 +2,6 @@ import argparse
 import logging
 from dataclasses import dataclass
 
-import boto3
-from botocore.exceptions import ClientError
-
 from app.config import get_settings
 from app.db import count_chunks
 from app.ingest.embed import embed_texts
@@ -19,13 +16,33 @@ class CheckResult:
     detail: str
 
 
-def run_checks(skip_embeddings: bool = False, skip_s3: bool = False) -> list[CheckResult]:
+def run_checks(skip_embeddings: bool = False, skip_s3: bool = False, skip_edgar: bool = False) -> list[CheckResult]:
     results = [_check_database()]
     if not skip_embeddings:
         results.append(_check_embedding_provider())
-    if not skip_s3:
-        results.append(_check_s3())
+    provider = get_settings().resolved_storage_provider
+    if provider == "s3":
+        if not skip_s3:
+            results.append(_check_s3())
+    else:
+        results.append(_check_storage())
+    if not skip_edgar:
+        results.append(_check_edgar())
     return results
+
+
+def _check_storage() -> CheckResult:
+    from app.ingest.storage import check_storage
+
+    ok, detail = check_storage()
+    return CheckResult(f"storage:{get_settings().resolved_storage_provider}", ok, detail)
+
+
+def _check_edgar() -> CheckResult:
+    from app.ingest.edgar import check_edgar_reachable
+
+    ok, detail = check_edgar_reachable()
+    return CheckResult("edgar", ok, detail)
 
 
 def _check_database() -> CheckResult:
@@ -58,6 +75,9 @@ def _check_s3() -> CheckResult:
     if not settings.s3_bucket.strip():
         return CheckResult("s3", False, "S3_BUCKET is required when S3_ENABLED=true")
 
+    import boto3
+    from botocore.exceptions import ClientError
+
     client = boto3.client("s3", region_name=settings.aws_region)
     try:
         client.head_bucket(Bucket=settings.s3_bucket)
@@ -74,10 +94,15 @@ def main() -> None:
     parser.add_argument("--skip-embeddings", action="store_true")
     parser.add_argument("--skip-openai", action="store_true", help=argparse.SUPPRESS)
     parser.add_argument("--skip-s3", action="store_true")
+    parser.add_argument("--skip-edgar", action="store_true")
     args = parser.parse_args()
     logging.basicConfig(level=logging.INFO, format="%(levelname)s %(name)s %(message)s")
 
-    results = run_checks(skip_embeddings=args.skip_embeddings or args.skip_openai, skip_s3=args.skip_s3)
+    results = run_checks(
+        skip_embeddings=args.skip_embeddings or args.skip_openai,
+        skip_s3=args.skip_s3,
+        skip_edgar=args.skip_edgar,
+    )
     for result in results:
         status = "ok" if result.ok else "fail"
         print(f"{status:4} {result.name}: {result.detail}")
