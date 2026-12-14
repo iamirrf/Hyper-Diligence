@@ -390,9 +390,33 @@ async function openChunk(chunkId, highlight = $("#question-echo").textContent) {
   $("#drawer-title").textContent = `${NAMES[chunk.ticker] || chunk.ticker} — ${sectionLabel(chunk.section)}`;
   const terms = new Set(((highlight || "").toLowerCase().match(/[a-z0-9]{4,}/g) || []).filter((t) => !STOPWORDS.has(t)));
   $("#drawer-body").innerHTML = esc(chunk.content).replace(/\b([A-Za-z0-9]{4,})\b/g, (word) => (terms.has(word.toLowerCase()) ? `<mark>${word}</mark>` : word));
-  $("#drawer-link").href = chunk.source_url;
+  $("#drawer-link").href = chunk.source_url + textFragment(chunk.content, highlight);
   $("#drawer").hidden = false;
   document.body.style.overflow = "hidden";
+}
+
+// A text fragment (#:~:text=start,end) makes the browser scroll to and highlight the
+// cited sentence on SEC.gov. Only plain sentences are used; anything else falls back
+// to the bare filing URL, which still opens the right document.
+function textFragment(content, highlight) {
+  const terms = new Set(((highlight || "").toLowerCase().match(/[a-z0-9]{4,}/g) || []).filter((t) => !STOPWORDS.has(t)));
+  const DOT = "\u2024"; // decimals like 18.6 must not end a sentence
+  const text = String(content || "").replace(/\s+/g, " ").replace(/(\d)\.(\d)/g, `$1${DOT}$2`);
+  const sentences = (text.match(/[A-Z][^.!?]*[.!?]/g) || [])
+    .map((s) => s.trim())
+    .filter((s) => /^[A-Za-z0-9 ,;:'’%$()\u2024-]+[.!?]$/.test(s))
+    .filter((s) => { const n = s.split(" ").length; return n >= 6 && n <= 60; })
+    .map((s) => s.replaceAll(DOT, "."));
+  let best = "", bestScore = 0;
+  for (const s of sentences) {
+    const score = (s.toLowerCase().match(/[a-z0-9]{4,}/g) || []).filter((w) => terms.has(w)).length;
+    if (score > bestScore) { best = s; bestScore = score; }
+  }
+  if (!best) return "";
+  const enc = (t) => encodeURIComponent(t).replace(/-/g, "%2D");
+  const words = best.split(" ");
+  if (words.length <= 10) return `#:~:text=${enc(best)}`;
+  return `#:~:text=${enc(words.slice(0, 5).join(" "))},${enc(words.slice(-4).join(" "))}`;
 }
 
 function closeDrawer() {
@@ -519,6 +543,14 @@ document.addEventListener("DOMContentLoaded", () => {
     { threshold: 0.12 },
   );
   document.querySelectorAll(".reveal").forEach((el) => observer.observe(el));
+
+  // Deep link: /?q=<question> fills the ask bar and asks once (the slide QR uses this).
+  const shared = (new URLSearchParams(window.location.search).get("q") || "").trim().slice(0, 300);
+  if (shared) {
+    input.value = shared;
+    autosize(input);
+    ask(shared);
+  }
 
   loadCorpus();
   loadFlags();
