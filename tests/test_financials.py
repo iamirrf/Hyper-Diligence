@@ -1,6 +1,7 @@
 import json
 import os
 import shutil
+import subprocess
 from pathlib import Path
 
 import pandas as pd
@@ -12,9 +13,19 @@ from app.financials.redflags import (
     find_red_flags,
 )
 
+
+def _has_working_jvm() -> bool:
+    if shutil.which("java") is None and not os.environ.get("JAVA_HOME"):
+        return False
+    try:
+        return subprocess.run(["java", "-version"], capture_output=True, check=False).returncode == 0
+    except OSError:
+        return False
+
+
 needs_java = pytest.mark.skipif(
-    shutil.which("java") is None and not os.environ.get("JAVA_HOME"),
-    reason="Spark needs a JVM (set JAVA_HOME)",
+    not _has_working_jvm(),
+    reason="Spark needs a working JVM (install Java 17 or set JAVA_HOME)",
 )
 
 
