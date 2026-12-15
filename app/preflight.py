@@ -84,11 +84,12 @@ def _check_s3() -> CheckResult:
     if not settings.s3_bucket.strip():
         return CheckResult("s3", False, "S3_BUCKET is required when S3_ENABLED=true")
 
-    import boto3
     from botocore.exceptions import ClientError
 
-    client = boto3.client("s3", region_name=settings.aws_region)
     try:
+        import boto3
+
+        client = boto3.client("s3", region_name=settings.aws_region)
         client.head_bucket(Bucket=settings.s3_bucket)
         return CheckResult("s3", True, f"bucket exists: {settings.s3_bucket}")
     except ClientError as exc:
