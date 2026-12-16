@@ -1,4 +1,12 @@
-"""Pre-flight checks before ingest: database, storage, EDGAR reachability and the embedding model."""
+"""Pre-flight checks before ingest: database, storage, EDGAR reachability and the embedding model.
+
+The contract for every check in this module is simple: a check never
+raises. Each one returns a CheckResult, and a failure, whether it happens
+while talking to the service or while setting up the client for it, comes
+back as a CheckResult with ok set to False and the reason in the detail.
+run_checks can therefore always report the full picture in one pass, and
+the exit code in main is the only place a failure stops the run.
+"""
 
 import argparse
 import logging
@@ -19,6 +27,12 @@ class CheckResult:
 
 
 def run_checks(skip_embeddings: bool = False, skip_s3: bool = False, skip_edgar: bool = False) -> list[CheckResult]:
+    """Run every enabled check and return one CheckResult per check.
+
+    The database check always runs. Embeddings and EDGAR can be skipped,
+    and the storage check follows the configured provider: S3 gets its own
+    check, anything else uses the local storage check.
+    """
     results = [_check_database()]
     if not skip_embeddings:
         results.append(_check_embedding_provider())
