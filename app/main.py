@@ -6,6 +6,7 @@ from datetime import date
 from pathlib import Path
 from typing import Any, Literal
 
+import psycopg
 from fastapi import FastAPI, HTTPException, Query
 from fastapi.responses import FileResponse
 from fastapi.staticfiles import StaticFiles
@@ -152,7 +153,13 @@ def livez() -> LiveResponse:
 def health() -> HealthResponse:
     from app.db import count_chunks
 
-    return HealthResponse(status="ok", chunks=count_chunks())
+    try:
+        chunks = count_chunks()
+    except MissingConfigurationError as exc:
+        raise HTTPException(status_code=503, detail=str(exc)) from exc
+    except psycopg.Error as exc:
+        raise HTTPException(status_code=503, detail=f"Database request failed: {type(exc).__name__}") from exc
+    return HealthResponse(status="ok", chunks=chunks)
 
 
 @app.get("/search", response_model=list[SearchResultResponse])
