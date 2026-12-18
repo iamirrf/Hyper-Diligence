@@ -48,13 +48,13 @@ def run_checks(skip_embeddings: bool = False, skip_s3: bool = False, skip_edgar:
 
 
 def _check_storage() -> CheckResult:
+    name = f"storage:{get_settings().resolved_storage_provider}"
     try:
         from app.ingest.storage import check_storage
 
         ok, detail = check_storage()
-        return CheckResult(f"storage:{get_settings().resolved_storage_provider}", ok, detail)
+        return CheckResult(name, ok, detail)
     except Exception as exc:
-        name = f"storage:{get_settings().resolved_storage_provider}"
         return CheckResult(name, False, f"{type(exc).__name__}: {exc}")
 
 
