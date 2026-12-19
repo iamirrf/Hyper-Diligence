@@ -48,6 +48,7 @@ def run_checks(skip_embeddings: bool = False, skip_s3: bool = False, skip_edgar:
 
 
 def _check_storage() -> CheckResult:
+    """Check that the configured local storage location is usable."""
     name = f"storage:{get_settings().resolved_storage_provider}"
     try:
         from app.ingest.storage import check_storage
@@ -59,6 +60,7 @@ def _check_storage() -> CheckResult:
 
 
 def _check_edgar() -> CheckResult:
+    """Check that EDGAR answers, so ingest can rely on reaching it."""
     try:
         from app.ingest.edgar import check_edgar_reachable
 
@@ -69,6 +71,7 @@ def _check_edgar() -> CheckResult:
 
 
 def _check_database() -> CheckResult:
+    """Check the database answers and report how many chunks it holds."""
     try:
         chunks = count_chunks()
         return CheckResult("database", True, f"connected; chunks={chunks}")
@@ -77,6 +80,7 @@ def _check_database() -> CheckResult:
 
 
 def _check_embedding_provider() -> CheckResult:
+    """Check the embedding provider returns a vector of the expected size."""
     try:
         settings = get_settings()
         vector = embed_texts(["preflight"])[0]
@@ -92,6 +96,12 @@ def _check_embedding_provider() -> CheckResult:
 
 
 def _check_s3() -> CheckResult:
+    """Check the configured S3 bucket exists and can be reached.
+
+    A disabled S3 or an empty bucket name is answered from settings alone,
+    before any client is built. Import failures are reported like any other
+    failed check, never raised.
+    """
     settings = get_settings()
     if not settings.s3_enabled:
         return CheckResult("s3", True, "disabled by S3_ENABLED=false")
