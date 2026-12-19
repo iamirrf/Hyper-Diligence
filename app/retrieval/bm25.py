@@ -2,7 +2,7 @@
 
 import logging
 import re
-from dataclasses import dataclass
+from dataclasses import dataclass, replace
 
 from rank_bm25 import BM25Okapi
 
@@ -40,17 +40,7 @@ class BM25Index:
                 continue
             if form and doc.result.form != form.upper():
                 continue
-            results.append(
-                SearchResult(
-                    chunk_id=doc.result.chunk_id,
-                    content=doc.result.content,
-                    section=doc.result.section,
-                    ticker=doc.result.ticker,
-                    form=doc.result.form,
-                    filed=doc.result.filed,
-                    score=float(scores[index]),
-                )
-            )
+            results.append(replace(doc.result, score=float(scores[index])))
             if len(results) >= k:
                 break
         return results
