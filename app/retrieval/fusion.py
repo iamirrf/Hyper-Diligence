@@ -6,6 +6,16 @@ from app.retrieval.types import SearchResult
 
 
 def rrf(result_lists: list[list[SearchResult]], k: int = 60) -> list[SearchResult]:
+    """Fuse ranked lists into one ranking by reciprocal rank.
+
+    Each list contributes 1 / (k + rank) per result, with ranks starting
+    at 1, so a result ranked near the top of any list scores well without
+    the raw scores of different retrievers ever being compared. The
+    constant k softens the gap between adjacent ranks. A chunk that
+    appears in several lists keeps the first copy seen, with its score
+    replaced by the fused total, and ties break by that first seen order
+    so the output is stable.
+    """
     scores: dict[int, float] = {}
     first_seen: dict[int, SearchResult] = {}
     order: dict[int, int] = {}
