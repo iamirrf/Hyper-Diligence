@@ -25,7 +25,15 @@ def rerank(query: str, candidates: list[SearchResult], top_n: int = 5) -> list[S
         except Exception as exc:
             logger.warning("rerank_failed_returning_hybrid", extra={"error": str(exc), "error_type": type(exc).__name__})
             return candidates[:top_n]
-    scored = [replace(candidate, score=float(score)) for candidate, score in zip(candidates, scores, strict=True)]
+    # Pairing scores with candidates stays guarded: a model that returns
+    # the wrong number of scores raises on the strict zip, and that
+    # failure should take the same hybrid fallback as a predict failure
+    # instead of escaping to the caller.
+    try:
+        scored = [replace(candidate, score=float(score)) for candidate, score in zip(candidates, scores, strict=True)]
+    except Exception as exc:
+        logger.warning("rerank_failed_returning_hybrid", extra={"error": str(exc), "error_type": type(exc).__name__})
+        return candidates[:top_n]
     return sorted(scored, key=lambda result: result.score, reverse=True)[:top_n]
 
 
