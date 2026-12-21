@@ -31,6 +31,8 @@ class BM25Index:
     def search(self, query: str, k: int, ticker: str | None, form: str | None) -> list[SearchResult]:
         if self.model is None:
             return []
+        if k <= 0:
+            return []
         scores = self.model.get_scores(tokenize(query))
         ranked_indexes = sorted(range(len(scores)), key=lambda idx: float(scores[idx]), reverse=True)
         results: list[SearchResult] = []
