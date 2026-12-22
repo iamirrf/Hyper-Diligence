@@ -14,6 +14,15 @@ _MODEL_LOCK = Lock()
 
 
 def rerank(query: str, candidates: list[SearchResult], top_n: int = 5) -> list[SearchResult]:
+    """Re-rank fused candidates with the cross-encoder, best first.
+
+    Returns at most top_n candidates, each keeping its fields with the
+    score replaced by the model score. An empty candidate list returns
+    empty without loading the model. Any model failure, including a
+    score list whose length does not match the candidates, falls back
+    to the first top_n candidates in their incoming hybrid order
+    instead of raising, so a broken re-ranker never breaks retrieval.
+    """
     if not candidates:
         return []
     with _MODEL_LOCK:
@@ -39,4 +48,9 @@ def rerank(query: str, candidates: list[SearchResult], top_n: int = 5) -> list[S
 
 @lru_cache
 def _model() -> CrossEncoder:
+    """Load the cross-encoder once per process and cache it.
+
+    Loading is lazy: the model is only built on the first rerank call
+    that has candidates, and every later call reuses the same instance.
+    """
     return CrossEncoder("cross-encoder/ms-marco-MiniLM-L-6-v2")
