@@ -11,6 +11,16 @@ from app.retrieval.types import SearchResult
 SearchMode = Literal["dense", "bm25", "hybrid", "hybrid_rerank"]
 
 
+def _hybrid_candidates(query: str, ticker: str | None, form: str | None) -> list[SearchResult]:
+    """Fuse the dense and BM25 top 20 into one ranked candidate pool."""
+    return rrf(
+        [
+            dense_search(query, k=20, ticker=ticker, form=form),
+            bm25_search(query, k=20, ticker=ticker, form=form),
+        ]
+    )
+
+
 def search(
     query: str,
     mode: SearchMode = "hybrid",
@@ -23,18 +33,8 @@ def search(
     if mode == "bm25":
         return bm25_search(query, k=k, ticker=ticker, form=form)
     if mode == "hybrid":
-        return rrf(
-            [
-                dense_search(query, k=20, ticker=ticker, form=form),
-                bm25_search(query, k=20, ticker=ticker, form=form),
-            ]
-        )[:k]
+        return _hybrid_candidates(query, ticker, form)[:k]
     if mode == "hybrid_rerank":
-        candidates = rrf(
-            [
-                dense_search(query, k=20, ticker=ticker, form=form),
-                bm25_search(query, k=20, ticker=ticker, form=form),
-            ]
-        )[:20]
+        candidates = _hybrid_candidates(query, ticker, form)[:20]
         return rerank(query, candidates, top_n=k)
     raise ValueError(f"Unknown search mode: {mode}")
