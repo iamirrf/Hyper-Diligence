@@ -99,14 +99,17 @@ def _check_s3() -> CheckResult:
     """Check the configured S3 bucket exists and can be reached.
 
     A disabled S3 or an empty bucket name is answered from settings alone,
-    before any client is built. Import failures are reported like any other
-    failed check, never raised.
+    before any client is built. The disabled shortcut only applies when
+    the resolved storage provider is not S3: an explicit
+    STORAGE_PROVIDER=s3 wins over the S3_ENABLED switch in settings, so
+    that configuration must still face the bucket check. Import failures
+    are reported like any other failed check, never raised.
     """
     settings = get_settings()
-    if not settings.s3_enabled:
+    if not settings.s3_enabled and settings.resolved_storage_provider != "s3":
         return CheckResult("s3", True, "disabled by S3_ENABLED=false")
     if not settings.s3_bucket.strip():
-        return CheckResult("s3", False, "S3_BUCKET is required when S3_ENABLED=true")
+        return CheckResult("s3", False, "S3_BUCKET is required when the storage provider is s3")
 
     try:
         from botocore.exceptions import ClientError
