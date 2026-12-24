@@ -19,7 +19,19 @@ RAW_DIR = Path("data/raw/companyfacts")
 
 
 def fetch_company_facts(tickers: list[str], raw_dir: Path = RAW_DIR, refresh: bool = False) -> list[Path]:
-    """Write <raw_dir>/<TICKER>.json (facts + SIC code) and return the paths."""
+    """Write <raw_dir>/<TICKER>.json (facts + SIC code) and return the paths.
+
+    One file is written per ticker, in the order the tickers were
+    given, and the returned paths follow that same order. A ticker
+    whose file already exists is skipped and its existing path is
+    returned, unless refresh is True, in which case it is downloaded
+    and written again.
+
+    Each file holds the ticker, its CIK number, the entity name and
+    the full facts object from the company facts document, plus the
+    SIC code and its description taken from the submissions document,
+    which is the one that carries them.
+    """
 
     raw_dir.mkdir(parents=True, exist_ok=True)
     paths: list[Path] = []
@@ -46,6 +58,7 @@ def fetch_company_facts(tickers: list[str], raw_dir: Path = RAW_DIR, refresh: bo
 
 
 def _json(url: str) -> dict:
+    """GET one SEC JSON document, raising on an HTTP error status."""
     response = _get(url)
     response.raise_for_status()
     return response.json()
