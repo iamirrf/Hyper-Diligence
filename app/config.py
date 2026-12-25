@@ -41,7 +41,14 @@ class Settings(BaseSettings):
     @property
     def resolved_storage_provider(self) -> str:
         if self.storage_provider.strip():
-            return self.storage_provider.strip().lower()
+            resolved = self.storage_provider.strip().lower()
+            allowed = ("s3", "azure_blob", "none")
+            if resolved not in allowed:
+                raise ValueError(
+                    f"Unknown storage_provider {self.storage_provider!r}. "
+                    f"Allowed values: {', '.join(allowed)}."
+                )
+            return resolved
         return "s3" if self.s3_enabled else "none"
 
     model_config = SettingsConfigDict(env_file=".env", env_file_encoding="utf-8", extra="ignore")
