@@ -19,6 +19,9 @@ _pool: ConnectionPool[Any] | None = None
 
 
 def _configure_connection(conn: psycopg.Connection[Any]) -> None:
+    """Register pgvector on every pooled connection, so vector columns
+    come back as arrays instead of raw text on any connection the pool
+    hands out."""
     register_vector(conn)
 
 
@@ -53,6 +56,11 @@ def get_pool() -> ConnectionPool[Any]:
 
 @contextmanager
 def get_connection() -> Iterator[psycopg.Connection[Any]]:
+    """Borrow one pooled connection for the block and return it after.
+
+    This is the one door application code should use: the pool owns
+    sizing, recycling, and the pgvector registration above, so callers
+    never open raw connections of their own."""
     with get_pool().connection() as conn:
         yield conn
 
@@ -158,12 +166,17 @@ def reset_schema() -> None:
 
 
 def count_chunks() -> int:
+    """Total embedded chunks in the corpus, the pipeline progress count."""
     with get_connection() as conn:
         row = conn.execute("SELECT COUNT(*) AS count FROM chunks;").fetchone()
     return int(row["count"] if row else 0)
 
 
 def _redact_url(url: str) -> str:
+    """Strip the credentials out of a database URL before it is logged.
+
+    Keeps the scheme, host, and database visible, which is what a log
+    reader needs, and replaces everything before the host with stars."""
     if "@" not in url:
         return url
     prefix, suffix = url.rsplit("@", 1)
