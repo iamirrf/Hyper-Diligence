@@ -2,6 +2,7 @@
 
 from functools import lru_cache
 
+from pydantic import field_validator
 from pydantic_settings import BaseSettings, SettingsConfigDict
 
 
@@ -15,6 +16,18 @@ class Settings(BaseSettings):
     embedding_dimensions: int = 384
     # "extractive" (local, no LLM) | "openai" | "azure_openai". LLM failures fall back to extractive.
     chat_provider: str = "extractive"
+
+    @field_validator("chat_provider")
+    @classmethod
+    def _validate_chat_provider(cls, value: str) -> str:
+        resolved = value.strip().lower()
+        allowed = ("extractive", "openai", "azure_openai")
+        if resolved not in allowed:
+            raise ValueError(
+                f"Unknown chat_provider {value!r}. "
+                f"Allowed values: {', '.join(allowed)}."
+            )
+        return resolved
     chat_model: str = "gpt-4o-mini"
     azure_openai_endpoint: str = ""
     azure_openai_deployment: str = "chat"
