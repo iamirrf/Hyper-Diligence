@@ -44,6 +44,22 @@ class Settings(BaseSettings):
     # Raw-filing archive backend: "s3" | "azure_blob" | "none". Empty keeps the
     # legacy S3_ENABLED switch working so the EC2 deploy is unaffected.
     storage_provider: str = ""
+
+    @field_validator("storage_provider")
+    @classmethod
+    def _validate_storage_provider(cls, value: str) -> str:
+        # The empty string stays valid: it is the documented legacy
+        # path that keeps the S3_ENABLED switch working.
+        if not value.strip():
+            return value
+        resolved = value.strip().lower()
+        allowed = ("s3", "azure_blob", "none")
+        if resolved not in allowed:
+            raise ValueError(
+                f"Unknown storage_provider {value!r}. "
+                f"Allowed values: {', '.join(allowed)}."
+            )
+        return resolved
     azure_storage_account: str = ""
     azure_storage_container: str = "raw-filings"
     edgar_user_agent: str = "Hyper-Diligence research amirhosseinaref@outlook.com"
