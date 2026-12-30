@@ -89,10 +89,23 @@ class MissingConfigurationError(RuntimeError):
 
 @lru_cache
 def get_settings() -> Settings:
+    """The one shared Settings instance for the process.
+
+    The cache matters: the environment is read once, so every caller
+    sees the same values, and a change on disk only takes effect on a
+    restart. Tests that need fresh values must clear this cache.
+    """
     return Settings()
 
 
 def require_openai_api_key() -> str:
+    """The configured OpenAI key, or a clear refusal.
+
+    Only the paths that truly call OpenAI should use this. The local
+    extractive and embedding paths run fine with no key, and this
+    turns a missing key into a named configuration error at the point
+    of need instead of a failed API call further down.
+    """
     settings = get_settings()
     if not settings.openai_api_key.strip():
         raise MissingConfigurationError("OPENAI_API_KEY is required for this operation")
