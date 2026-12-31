@@ -139,6 +139,7 @@ class LiveResponse(BaseModel):
 @app.head("/", include_in_schema=False)
 @app.get("/", include_in_schema=False)
 def root() -> FileResponse:
+    """Serve the static workbench page. Kept out of the API schema."""
     return FileResponse(UI_DIR / "index.html")
 
 
@@ -151,6 +152,13 @@ def livez() -> LiveResponse:
 
 @app.get("/health", response_model=HealthResponse)
 def health() -> HealthResponse:
+    """Readiness with the corpus size: 503 when the database cannot answer.
+
+    Unlike /livez this one does touch the database, so an orchestrator
+    can hold traffic until the corpus is actually reachable. A missing
+    configuration and a database error both answer 503, with the reason
+    in the detail.
+    """
     from app.db import count_chunks
 
     try:
@@ -170,6 +178,13 @@ def search_endpoint(
     ticker: str | None = None,
     form: str | None = None,
 ) -> list[SearchResultResponse]:
+    """Search the corpus in one retrieval mode, optionally filtered.
+
+    The mode defaults to the configured retrieval mode. A missing
+    configuration and a provider failure both answer 503 rather than
+    an empty list, so a caller can tell "nothing matched" apart from
+    "the search never ran".
+    """
     from app.config import get_settings
     from app.retrieval.service import search
 
@@ -184,6 +199,12 @@ def search_endpoint(
 
 @app.post("/ask", response_model=AskResponse)
 def ask(request: AskRequest) -> AskResponse:
+    """Answer one question through the agent loop, with citations.
+
+    The tool trace is logged before the answer goes back, so a strange
+    answer can be replayed from the log. Missing configuration and
+    provider failures answer 503, the same contract as /search.
+    """
     from app.agent.loop import run_agent
 
     try:
@@ -281,6 +302,11 @@ def chunk(chunk_id: int) -> ChunkResponse:
 
 @app.get("/financials/{ticker}", response_model=FinancialsResponse)
 def financials(ticker: str, years: int = Query(default=6, ge=1, le=15)) -> FinancialsResponse:
+    """Yearly metrics and red flags for one ticker, oldest year first.
+
+    A ticker with no financial rows answers 404. The red flags ride
+    along in the same response so the workbench needs one round trip.
+    """
     from app.agent.tools import get_financials, get_red_flags
 
     rows = get_financials(ticker, years=years)
@@ -298,6 +324,7 @@ def financials(ticker: str, years: int = Query(default=6, ge=1, le=15)) -> Finan
 
 @app.get("/redflags", response_model=list[RedFlagResponse])
 def red_flags(ticker: str | None = None) -> list[RedFlagResponse]:
+    """Every red flag in the corpus, or only one ticker's when filtered."""
     from app.agent.tools import get_red_flags
 
     return [RedFlagResponse(**flag) for flag in get_red_flags(ticker)]
@@ -305,6 +332,10 @@ def red_flags(ticker: str | None = None) -> list[RedFlagResponse]:
 
 @app.get("/evals", response_model=EvalResponse)
 def evals() -> EvalResponse:
+    """The most recent eval run, loaded from its saved results.
+
+    This reads the last completed run; it never starts a new one.
+    """
     from app.evals.run_evals import load_last_results
 
     return EvalResponse(**load_last_results())
