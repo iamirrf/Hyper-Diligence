@@ -10,7 +10,7 @@ import psycopg
 from fastapi import FastAPI, HTTPException, Query
 from fastapi.responses import FileResponse
 from fastapi.staticfiles import StaticFiles
-from openai import OpenAIError
+from openai import AuthenticationError, OpenAIError
 from pydantic import BaseModel, Field
 
 from app.config import MissingConfigurationError
@@ -183,7 +183,8 @@ def search_endpoint(
     The mode defaults to the configured retrieval mode. A missing
     configuration and a provider failure both answer 503 rather than
     an empty list, so a caller can tell "nothing matched" apart from
-    "the search never ran".
+    "the search never ran". A rejected API key is different: it answers
+    500, because retrying will not fix a configuration problem.
     """
     from app.config import get_settings
     from app.retrieval.service import search
@@ -192,6 +193,8 @@ def search_endpoint(
         results = search(q, mode=mode or get_settings().retrieval_mode, k=k, ticker=ticker, form=form)  # type: ignore[arg-type]
     except MissingConfigurationError as exc:
         raise HTTPException(status_code=503, detail=str(exc)) from exc
+    except AuthenticationError as exc:
+        raise HTTPException(status_code=500, detail="OpenAI authentication failed: check the API key") from exc
     except OpenAIError as exc:
         raise HTTPException(status_code=503, detail=f"OpenAI request failed: {type(exc).__name__}") from exc
     return [SearchResultResponse(**result.__dict__) for result in results]
@@ -203,7 +206,8 @@ def ask(request: AskRequest) -> AskResponse:
 
     The tool trace is logged before the answer goes back, so a strange
     answer can be replayed from the log. Missing configuration and
-    provider failures answer 503, the same contract as /search.
+    provider failures answer 503, the same contract as /search, and a
+    rejected API key answers 500 there too.
     """
     from app.agent.loop import run_agent
 
@@ -211,6 +215,8 @@ def ask(request: AskRequest) -> AskResponse:
         result = run_agent(request.question)
     except MissingConfigurationError as exc:
         raise HTTPException(status_code=503, detail=str(exc)) from exc
+    except AuthenticationError as exc:
+        raise HTTPException(status_code=500, detail="OpenAI authentication failed: check the API key") from exc
     except OpenAIError as exc:
         raise HTTPException(status_code=503, detail=f"OpenAI request failed: {type(exc).__name__}") from exc
     logger.info("agent_tool_trace %s", json.dumps(result["tool_trace"], default=str))
